@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云谷回响 · 聊天控制台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0f2c4d 0%, #1a4a7a 60%, #2468a8 100%);
+    min-height: 100vh; display: flex; justify-content: center;
+    padding: 24px 12px;
+  }
+  .app {
+    width: 100%; max-width: 680px; display: flex; flex-direction: column;
+    background: #f4f7fb; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35); height: calc(100vh - 48px);
+  }
+  header {
+    background: linear-gradient(135deg, #0f2c4d, #1a4a7a);
+    color: #fff; padding: 13px 20px;
+  }
+  header h1 { font-size: 16px; letter-spacing: 3px; }
+  header p { font-size: 11px; color: #ffd98a; margin-top: 3px; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 86%; padding: 9px 13px; border-radius: 10px; font-size: 13px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: #2468a8; color: #fff; border-bottom-right-radius: 3px; }
+  .msg.bot  { align-self: flex-start; background: #fff; color: #2c3e50; border: 1px solid #dce5ef; border-bottom-left-radius: 3px; }
+  .msg.ok { border-left: 3px solid #b8860b; }
+  .msg.err { border-left: 3px solid #c0392b; }
+
+  .actions { align-self: flex-start; max-width: 86%; display: flex; flex-direction: column; gap: 6px; }
+  .pick {
+    background: #fff; border: 1px solid #c8d6e6; border-radius: 8px;
+    padding: 7px 11px; font-size: 12.5px; cursor: pointer; text-align: left;
+    color: #2c3e50; transition: all .15s;
+  }
+  .pick:hover { border-color: #1a4a7a; background: #eef4fb; }
+  .pick b { color: #0f2c4d; }
+  .pick.rec { border-color: #b8860b; background: #fffaf0; }
+  .pick.rec::after { content: " ★ 推荐"; color: #b8860b; font-size: 10.5px; }
+  .btnrow { display: flex; gap: 8px; }
+  .abtn {
+    border: none; border-radius: 8px; padding: 8px 16px;
+    font-size: 12.5px; cursor: pointer;
+  }
+  .abtn.ok { background: #1e9e5a; color: #fff; }
+  .abtn.fb { background: #fff; color: #1a4a7a; border: 1px solid #a9c0da; }
+  .fbarea {
+    width: 100%; border: 1px solid #c8d6e6; border-radius: 8px;
+    padding: 8px 10px; font-size: 12.5px; resize: none; height: 56px;
+    font-family: inherit; outline: none;
+  }
+  .fbarea:focus { border-color: #2468a8; }
+  .scriptbox {
+    background: #fff; border: 1px solid #dce5ef; border-radius: 8px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.75; max-height: 200px;
+    overflow-y: auto; white-space: pre-wrap; color: #2c3e50;
+  }
+
+  #chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 14px 0; }
+  .chip {
+    border: 1px solid #a9c0da; background: #fff; color: #1a4a7a;
+    border-radius: 16px; padding: 5px 12px; font-size: 12px; cursor: pointer;
+    transition: all .15s;
+  }
+  .chip:hover { background: #1a4a7a; color: #ffd98a; border-color: #1a4a7a; }
+  .chip.gold { border-color: #b8860b; color: #b8860b; }
+
+  #inputbar { display: flex; gap: 8px; padding: 10px 14px 14px; }
+  #inp {
+    flex: 1; border: 1px solid #c8d6e6; border-radius: 10px;
+    padding: 10px 14px; font-size: 13px; outline: none; resize: none;
+    font-family: inherit; height: 44px;
+  }
+  #inp:focus { border-color: #2468a8; }
+  #send {
+    border: none; background: #1a4a7a; color: #ffd98a; border-radius: 10px;
+    padding: 0 22px; font-size: 14px; cursor: pointer; letter-spacing: 2px;
+  }
+  #send:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>云谷回响</h1>
+    <p>给个主题或点快捷指令 → 我出候选给你挑 → 台本给你审 → 确认后配音出片（每一步你说了算）</p>
+  </header>
+  <div id="chat"></div>
+  <div id="chips">
+    <span class="chip" data-t="搜索今日热点新闻">🔥 热点选题</span>
+    <span class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">🎙 给个话题</span>
+    <span class="chip gold" data-t="全自动出片：搜索今日热点新闻">⚡ 全自动出片</span>
+    <span class="chip" data-t="质检最新一期">✅ 质检最新一期</span>
+    <span class="chip" data-t="任务状态">📊 任务状态</span>
+  </div>
+  <div id="inputbar">
+    <textarea id="inp" placeholder="输入主题 / 粘贴台本（每行「名字：台词」）/ 话题前加「全自动」则免审核…"></textarea>
+    <button id="send">发送</button>
+  </div>
+</div>
+<script>
+const chat = document.getElementById('chat');
+const inp = document.getElementById('inp');
+const send = document.getElementById('send');
+let polling = null;
+
+function scrollEnd() { chat.scrollTop = chat.scrollHeight; }
+function add(cls, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  chat.appendChild(d); scrollEnd();
+  return d;
+}
+function addBox(html) {
+  const d = document.createElement('div');
+  d.className = 'actions';
+  d.innerHTML = html;
+  chat.appendChild(d); scrollEnd();
+  return d;
+}
+function poll(tid, el) {
+  clearInterval(polling);
+  polling = setInterval(async () => {
+    const r = await (await fetch('/api/task/' + tid)).json();
+    el.textContent = r.log.slice(-6).join('\n');
+    scrollEnd();
+    if (r.status === 'paused') {
+      clearInterval(polling);
+      send.disabled = false;
+      renderPaused(tid, r.stage, r.pending);
+    } else if (r.status !== 'running') {
+      clearInterval(polling);
+      send.disabled = false;
+      if (r.status === 'done') finishMsg(r.result || {});
+      else add('bot err', '❌ 失败：' + ((r.result || {}).error || '未知错误'));
+    }
+  }, 1200);
+}
+
+function finishMsg(res) {
+  let txt = '✅ 完成！台本《' + (res.title || '') + '》';
+  if (res.export) txt += '\n成片 ' + res.export.file +
+    '（' + (res.export.duration || 0).toFixed(1) + 's，' +
+    ((res.export.size || 0) / 1048576).toFixed(1) + 'MB，' + res.export.kbps + 'kbps）';
+  if (res.verify && res.verify.ok)
+    txt += '\n质检 ' + res.verify.lines_ok + '/' + res.verify.lines_total + ' 行正常，疑似问题 ' + res.verify.lines_weak + ' 行';
+  if (res.verify && res.verify.skipped) txt += '\n质检跳过：' + (res.verify.reason || '');
+  if (res.status_list) txt = '📊 最近任务：\n' + res.text;
+  if (res.rep) txt = '✅ 质检 ' + res.rep.lines_ok + '/' + res.rep.lines_total + ' 行正常，疑似问题 ' + res.rep.lines_weak + ' 行';
+  add('bot ok', txt);
+}
+
+function renderPaused(tid, stage, pend) {
+  if (stage === 'topic_pick') {
+    add('bot', '👉 话题候选来了。点卡片选定，或在下面输入你自己的话题：');
+    const box = addBox('');
+    (pend.candidates || []).forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'pick' + (c.title === pend.recommended_title ? ' rec' : '');
+      b.innerHTML = '<b>' + (i + 1) + '. ' + c.title + '</b><br>' +
+        (c.angle || '') + (c.hook ? '　——' + c.hook : '');
+      b.onclick = () => act(tid, '/pick', {pick: i + 1}, box);
+      box.appendChild(b);
+    });
+  } else if (stage === 'script_review') {
+    const s = (pend.script || {});
+    add('bot', '👉 台本初稿《' + s.title + '》（' + s.lines.length + ' 行 / ' + s.chars + ' 字），请审核：');
+    const pre = document.createElement('div');
+    pre.className = 'scriptbox';
+    pre.textContent = s.text;
+    chat.appendChild(pre); scrollEnd();
+    const box = addBox('');
+    const row = document.createElement('div');
+    row.className = 'btnrow';
+    const ok = document.createElement('button');
+    ok.className = 'abtn ok'; ok.textContent = '✅ 确认，开始配音';
+    ok.onclick = () => act(tid, '/review', {ok: true}, box);
+    const fb = document.createElement('button');
+    fb.className = 'abtn fb'; fb.textContent = '✏️ 给修改意见';
+    fb.onclick = () => {
+      row.remove();
+      const ta = document.createElement('textarea');
+      ta.className = 'fbarea';
+      ta.placeholder = '例如：开场太长；多举生活例子；第 4 句改成反问……';
+      const go = document.createElement('button');
+      go.className = 'abtn ok'; go.style.marginTop = '6px';
+      go.textContent = '提交意见并重写';
+      go.onclick = () => {
+        if (!ta.value.trim()) return;
+        act(tid, '/review', {feedback: ta.value.trim()}, box);
+      };
+      box.appendChild(ta); box.appendChild(go);
+      scrollEnd();
+    };
+    row.appendChild(ok); row.appendChild(fb);
+    box.appendChild(row);
+  }
+}
+
+async function act(tid, path, body, box) {
+  box.querySelectorAll('button, textarea').forEach(x => x.disabled = true);
+  const r = await (await fetch('/api/task/' + tid + path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  })).json();
+  if (!r.ok) { add('bot err', '❌ ' + (r.error || '操作失败')); return; }
+  if (body.feedback) add('user', '✏️ 修改意见：' + body.feedback);
+  const el = add('bot', '继续处理中…');
+  poll(tid, el);
+}
+
+async function go(text) {
+  text = (text || inp.value).trim();
+  if (!text) return;
+  add('user', text);
+  inp.value = '';
+  send.disabled = true;
+  const el = add('bot', '思考中…');
+  try {
+    const r = await (await fetch('/api/chat', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text})
+    })).json();
+    if (!r.ok) { add('bot err', '❌ ' + (r.error || '请求失败')); send.disabled = false; return; }
+    if (r.mode === 'auto') add('bot', '⚡ 全自动模式启动（各环节免审核）');
+    poll(r.task_id, el);
+  } catch (e) {
+    add('bot err', '❌ 连接失败：' + e);
+    send.disabled = false;
+  }
+}
+
+send.onclick = () => go();
+inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go(); }
+});
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => go(c.dataset.t));
+
+add('bot', '你好！我是云谷回响控制台（分步审核模式）。\n流程：你给主题或点热点 → 我出候选话题给你挑 → 写稿给你审 → 你说 OK 或给修改意见 → 确认后配音出片。\n想跳过审核就点「⚡ 全自动出片」，也可以粘贴台本（每行「名字：台词」）直接出片。');
+</script>
+</body>
+</html>

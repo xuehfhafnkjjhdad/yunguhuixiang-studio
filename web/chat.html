@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云谷回响 · 简洁聊天</title>
+<style>
+:root{
+  --navy-900:#0f2c4d;--navy-700:#1a4a7a;--navy-600:#1e5b95;--navy-500:#2468a8;--navy-50:#f5f8fb;
+  --gold-100:#fff7e3;--gold-500:#ffd98a;--gold-600:#d9a441;--gold-700:#b8860b;
+  --ink-900:#1f2733;--ink-500:#55637a;--line:#dce5ef;--line-2:#c8d6e6;--ok:#1e9e5a;--err:#c0392b;
+  --font:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);color:var(--ink-900);background:linear-gradient(160deg,#0f2c4d,#1a4a7a 60%,#2468a8);min-height:100vh;display:flex;justify-content:center;padding:22px 12px;-webkit-font-smoothing:antialiased}
+button,textarea:focus-visible{outline:2px solid var(--gold-600);outline-offset:2px}
+.app{width:100%;max-width:760px;display:flex;flex-direction:column;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35);height:calc(100vh - 44px);min-height:560px}
+header{background:linear-gradient(135deg,var(--navy-900),var(--navy-700));color:#fff;padding:12px 18px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+header .m{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--gold-500),var(--gold-600));display:grid;place-items:center;color:var(--navy-900);font-weight:800;flex:none}
+header h1{font-size:15px;letter-spacing:2px}header p{font-size:10.5px;color:var(--gold-500);margin-top:3px}
+header .spacer{flex:1}header .st{font-size:11px;color:#cfe0f0;display:flex;align-items:center;gap:6px}
+header .st .led{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+header a{color:#cfe0f0;font-size:11.5px;text-decoration:none;border:1px solid rgba(255,255,255,.2);padding:5px 10px;border-radius:8px;white-space:nowrap}
+header a:hover{background:rgba(255,255,255,.1)}
+
+/* 6 环节进度条 */
+#progress{display:flex;align-items:flex-start;gap:0;background:var(--navy-50);border-bottom:1px solid var(--line);padding:12px 16px 11px}
+#progress .step{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink-500)}
+#progress .step:not(:last-child)::after{content:"";position:absolute;top:11px;left:50%;width:100%;height:2px;background:var(--line-2);z-index:0}
+#progress .step.done:not(:last-child)::after{background:var(--navy-500)}
+#progress .step i{position:relative;z-index:1;width:23px;height:23px;border-radius:50%;background:#fff;border:2px solid var(--line-2);display:grid;place-items:center;font-size:11px;font-style:normal;font-weight:700;color:var(--ink-500)}
+#progress .step span{font-size:10.5px;white-space:nowrap}
+#progress .step.done i{background:var(--navy-500);border-color:var(--navy-500);color:#fff}
+#progress .step.done span{color:var(--navy-700)}
+#progress .step.cur i{background:linear-gradient(135deg,var(--gold-500),var(--gold-600));border-color:var(--gold-600);color:var(--navy-900);box-shadow:0 0 0 4px var(--gold-100)}
+#progress .step.cur span{color:var(--gold-700);font-weight:700}
+#progress .step.cur.pause i{animation:pp 1.4s ease-in-out infinite}
+@keyframes pp{50%{box-shadow:0 0 0 7px rgba(255,217,138,.35)}}
+
+#chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;background:var(--navy-50)}
+.msg{max-width:82%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--navy-600);color:#fff;border-bottom-right-radius:3px}
+.msg.bot{align-self:flex-start;background:#fff;color:var(--ink-900);border:1px solid var(--line);border-bottom-left-radius:3px}
+.msg.ok{border-left:3px solid var(--gold-600)}.msg.err{border-left:3px solid var(--err)}
+.msg .who{font-size:10px;color:var(--gold-700);font-weight:700;display:block;margin-bottom:3px}
+.msg.user .who{color:var(--gold-500)}
+.actions{align-self:flex-start;max-width:82%;width:100%;display:flex;flex-direction:column;gap:6px}
+.pick{background:#fff;border:1px solid var(--line-2);border-radius:9px;padding:9px 12px;font-size:12.5px;cursor:pointer;text-align:left;color:var(--ink-900);transition:all .15s}
+.pick:hover{border-color:var(--navy-500);background:var(--navy-50)}
+.pick b{color:var(--navy-900)}.pick.rec{border-color:var(--gold-600);background:var(--gold-100)}
+.pick.rec::after{content:" ★ 推荐";color:var(--gold-700);font-size:11px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.abtn{border:0;border-radius:8px;padding:8px 15px;font-size:12.5px;cursor:pointer}
+.abtn.ok{background:linear-gradient(135deg,var(--gold-500),var(--gold-600));color:var(--navy-900);font-weight:700}
+.abtn.fb{background:#fff;color:var(--navy-700);border:1px solid var(--line-2)}
+.fbarea{width:100%;border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;font-size:12.5px;resize:none;height:56px;font-family:inherit;outline:none}
+.fbarea:focus{border-color:var(--navy-500)}
+.scriptbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.75;max-height:200px;overflow:auto;white-space:pre-wrap;color:var(--ink-900)}
+#chips{display:flex;gap:7px;flex-wrap:wrap;padding:10px 18px 0;background:#fff;border-top:1px solid var(--line)}
+.chip{border:1px solid var(--line-2);background:#fff;color:var(--navy-700);border-radius:16px;padding:6px 12px;font-size:12px;cursor:pointer;transition:all .15s}
+.chip:hover{background:var(--navy-50);border-color:var(--navy-500)}
+.chip.gold{border-color:var(--gold-600);color:var(--gold-700);background:var(--gold-100)}
+#inputbar{display:flex;gap:9px;padding:11px 18px 16px;background:#fff}
+#inp{flex:1;border:1px solid var(--line-2);border-radius:10px;padding:10px 13px;font-size:13px;outline:none;resize:none;height:46px;font-family:inherit}
+#inp:focus{border-color:var(--navy-500);box-shadow:0 0 0 3px rgba(36,104,168,.12)}
+#send{border:0;background:linear-gradient(135deg,var(--navy-700),var(--navy-500));color:#fff;border-radius:10px;padding:0 24px;font-size:14px;letter-spacing:2px;font-weight:600;cursor:pointer}
+#send:disabled{opacity:.5;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="m">云</div>
+    <div><h1>云谷回响</h1><p>给个主题，我一步步出片 · 每一步你说了算</p></div>
+    <span class="spacer"></span>
+    <span class="st"><span class="led"></span>就绪</span>
+    <a href="/console" title="切换到可视化主控台">主控台</a>
+    <a href="http://127.0.0.1:7860/" title="语音合成工作台">语音合成</a>
+  </header>
+  <div id="progress" aria-label="出片进度">
+    <div class="step" data-s="topic"><i>1</i><span>选题</span></div>
+    <div class="step" data-s="write"><i>2</i><span>写稿</span></div>
+    <div class="step" data-s="render"><i>3</i><span>配音</span></div>
+    <div class="step" data-s="export"><i>4</i><span>导出</span></div>
+    <div class="step" data-s="verify"><i>5</i><span>质检</span></div>
+    <div class="step" data-s="done"><i>6</i><span>交付</span></div>
+  </div>
+  <div id="chat"></div>
+  <div id="chips">
+    <span class="chip" data-t="搜索今日热点新闻">🔥 热点选题</span>
+    <span class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">🎙 给个话题</span>
+    <span class="chip gold" data-t="全自动出片：搜索今日热点新闻">⚡ 全自动出片</span>
+    <span class="chip" data-t="质检最新一期">✅ 质检最新一期</span>
+    <span class="chip" data-t="任务状态">📊 任务状态</span>
+  </div>
+  <div id="inputbar">
+    <textarea id="inp" placeholder="输入主题 / 粘贴台本（每行「名字：台词」）/ 话题前加「全自动」免审核…"></textarea>
+    <button id="send">发送</button>
+  </div>
+</div>
+<script>
+const chat=document.getElementById('chat'),inp=document.getElementById('inp'),send=document.getElementById('send');
+let polling=null;
+function scrollEnd(){chat.scrollTop=chat.scrollHeight}
+function add(cls,text,who){
+  const d=document.createElement('div');d.className='msg '+cls;
+  if(who){const w=document.createElement('span');w.className='who';w.textContent=who;d.appendChild(w);}
+  d.appendChild(document.createTextNode(text));chat.appendChild(d);scrollEnd();return d;
+}
+function addBox(){const d=document.createElement('div');d.className='actions';chat.appendChild(d);scrollEnd();return d}
+
+// 阶段 → 进度条索引映射（后端 stage 值）
+const STAGE_ORDER=['topic','write','render','export','verify','done'];
+function stageIndex(stage){
+  if(stage==='topic'||stage==='topic_pick') return 0;
+  if(stage==='write'||stage==='script_review') return 1;
+  if(stage==='render') return 2;
+  if(stage==='export') return 3;
+  if(stage==='verify') return 4;
+  if(stage==='done') return 5;
+  return -1;
+}
+function updateProgress(stage,status,st){
+  const idx=stageIndex(stage);
+  document.querySelectorAll('#progress .step').forEach((el,i)=>{
+    el.classList.remove('cur','done','pause');
+    if(idx<0) return;
+    if(i<idx) el.classList.add('done');
+    else if(i===idx){
+      el.classList.add('cur');
+      if(status==='paused') el.classList.add('pause');
+    }
+  });
+  if(st){
+    const map={topic:'选题',topic_pick:'选题',write:'写稿',script_review:'写稿',
+      render:'配音',export:'导出',verify:'质检',done:'交付',start:'启动',failed:'失败'};
+    st.textContent=(status==='paused'?'待审核 · ':'')+(map[stage]||stage||'就绪');
+  }
+}
+const stLed=document.querySelector('header .st');
+
+function poll(tid,el){
+  clearInterval(polling);
+  polling=setInterval(async()=>{
+    try{
+      const r=await(await fetch('/api/task/'+tid)).json();
+      updateProgress(r.stage,r.status,stLed);
+      if(r.log&&r.log.length) el.textContent=r.log.slice(-5).join('\n');
+      scrollEnd();
+      if(r.status==='paused'){clearInterval(polling);send.disabled=false;renderPaused(tid,r.stage,r.pending);}
+      else if(r.status!=='running'){
+        clearInterval(polling);send.disabled=false;
+        if(r.status==='done')finishMsg(r.result||{});else add('bot err','❌ 失败：'+((r.result||{}).error||'未知错误'),'云谷回响');
+      }
+    }catch(e){clearInterval(polling);send.disabled=false;add('bot err','❌ 轮询失败：'+e,'云谷回响');}
+  },1200);
+}
+function finishMsg(res){
+  let txt='✅ 完成！台本《'+(res.title||'')+'》';
+  if(res.export) txt+='\n成片 '+res.export.file+'（'+(res.export.duration||0).toFixed(1)+'s，'+((res.export.size||0)/1048576).toFixed(1)+'MB，'+res.export.kbps+'kbps）';
+  if(res.verify&&res.verify.ok) txt+='\n质检 '+res.verify.lines_ok+'/'+res.verify.lines_total+' 行正常，疑似问题 '+res.verify.lines_weak+' 行';
+  if(res.verify&&res.verify.skipped) txt+='\n质检跳过：'+(res.verify.reason||'');
+  if(res.status_list) txt='📊 最近任务：\n'+res.text;
+  if(res.rep) txt='✅ 质检 '+res.rep.lines_ok+'/'+res.rep.lines_total+' 行正常，疑似问题 '+res.rep.lines_weak+' 行';
+  add('bot ok',txt,'云谷回响');
+}
+function renderPaused(tid,stage,pend){
+  if(stage==='topic_pick'){
+    add('bot','👉 话题候选来了。点卡片选定，或直接输入你自己的话题：','云谷回响');
+    const box=addBox();
+    (pend.candidates||[]).forEach((c,i)=>{
+      const b=document.createElement('button');b.className='pick'+(c.title===pend.recommended_title?' rec':'');
+      const bb=document.createElement('b');bb.textContent=(i+1)+'. '+c.title;b.appendChild(bb);
+      b.appendChild(document.createTextNode((c.angle||'')+(c.hook?'　——'+c.hook:'')));
+      b.onclick=()=>act(tid,'/pick',{pick:i+1},box);box.appendChild(b);
+    });
+  }else if(stage==='script_review'){
+    const s=pend.script||{};
+    add('bot','👉 台本《'+s.title+'》（'+s.lines.length+' 行 / '+s.chars+' 字），请审核：','云谷回响');
+    const pre=document.createElement('div');pre.className='scriptbox';pre.textContent=s.text;chat.appendChild(pre);scrollEnd();
+    const box=addBox();const row=document.createElement('div');row.className='btnrow';
+    const ok=document.createElement('button');ok.className='abtn ok';ok.textContent='✅ 确认，开始配音';ok.onclick=()=>act(tid,'/review',{ok:true},box);
+    const fb=document.createElement('button');fb.className='abtn fb';fb.textContent='✏️ 给修改意见';
+    fb.onclick=()=>{
+      row.remove();
+      const ta=document.createElement('textarea');ta.className='fbarea';ta.placeholder='例如：开场太长；多举生活例子；第 4 句改成反问……';
+      const go2=document.createElement('button');go2.className='abtn ok';go2.style.marginTop='6px';go2.textContent='提交意见并重写';
+      go2.onclick=()=>{if(!ta.value.trim())return;act(tid,'/review',{feedback:ta.value.trim()},box);};
+      box.appendChild(ta);box.appendChild(go2);scrollEnd();
+    };
+    row.appendChild(ok);row.appendChild(fb);box.appendChild(row);
+  }
+}
+async function act(tid,path,body,box){
+  box.querySelectorAll('button,textarea').forEach(x=>x.disabled=true);
+  const r=await(await fetch('/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(!r.ok){add('bot err','❌ '+(r.error||'操作失败'),'云谷回响');return;}
+  if(body.feedback)add('user','✏️ 修改意见：'+body.feedback);
+  const el=add('bot','继续处理中…','云谷回响');poll(tid,el);
+}
+async function go(text){
+  text=(text||inp.value).trim();if(!text)return;
+  add('user',text,'你');inp.value='';send.disabled=true;
+  updateProgress(null,'running',stLed);
+  const el=add('bot','思考中…','云谷回响');
+  try{
+    const r=await(await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
+    if(!r.ok){add('bot err','❌ '+(r.error||'请求失败'),'云谷回响');send.disabled=false;return;}
+    if(r.mode==='auto')add('bot','⚡ 全自动模式启动','云谷回响');
+    poll(r.task_id,el);
+  }catch(e){add('bot err','❌ 连接失败：'+e+'（请确认 7862 服务已启动）','云谷回响');send.disabled=false;}
+}
+send.onclick=()=>go();
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();}});
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(c.dataset.t));
+add('bot','你好！我是云谷回响控制台。\n给个主题 → 我出候选给你挑 → 写稿给你审 → 确认后配音出片。\n想跳过审核点「⚡ 全自动出片」，也可以粘贴台本（每行「名字：台词」）直接出片。','云谷回响');
+</script>
+</body>
+</html>

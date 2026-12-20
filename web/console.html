@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云谷回响 · 流水线主控台</title>
+<style>
+:root{
+  --navy-900:#0f2c4d;--navy-800:#143a63;--navy-700:#1a4a7a;--navy-600:#1e5b95;--navy-500:#2468a8;
+  --navy-300:#8fb6db;--navy-100:#eaf2fa;--navy-50:#f5f8fb;
+  --gold-100:#fff7e3;--gold-500:#ffd98a;--gold-600:#d9a441;--gold-700:#b8860b;
+  --ink-900:#1f2733;--ink-700:#364252;--ink-500:#55637a;--ink-400:#8a97a6;
+  --line:#dce5ef;--line-2:#c8d6e6;--surface:#fff;--bg:#eef3f8;
+  --ok:#1e9e5a;--ok-bg:#e9f7ef;--err:#c0392b;--err-bg:#fdecea;
+  --font:"Microsoft YaHei","PingFang SC",-apple-system,BlinkMacSystemFont,sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+  --r:10px;--r-sm:6px;--r-lg:14px;--t:180ms cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font);color:var(--ink-900);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-family:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold-600);outline-offset:2px}
+.appbar{background:linear-gradient(135deg,var(--navy-900) 0%,var(--navy-700) 58%,var(--navy-500) 100%);color:#fff;padding:0 26px;min-height:60px;display:flex;align-items:center;gap:20px;box-shadow:0 2px 14px rgba(15,44,77,.28);position:relative;overflow:hidden}
+.appbar::after{content:"";position:absolute;right:-30px;top:-70px;width:210px;height:210px;border:1px solid rgba(255,255,255,.10);border-radius:50%;box-shadow:0 0 0 32px rgba(255,255,255,.04),0 0 0 64px rgba(255,255,255,.025);pointer-events:none}
+.brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1;white-space:nowrap}
+.brand .mark{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--gold-500),var(--gold-600));display:grid;place-items:center;color:var(--navy-900);font-weight:800;font-size:15px}
+.brand h1{font-size:18px;letter-spacing:4px}.brand small{font-size:10.5px;color:var(--gold-500);letter-spacing:1.5px;border-left:1px solid rgba(255,255,255,.25);padding-left:10px}
+.appnav{display:flex;gap:2px;position:relative;z-index:1}
+.appnav a{color:#c6d8ea;text-decoration:none;font-size:12.5px;padding:8px 13px;border-radius:7px;transition:var(--t)}
+.appnav a:hover{background:rgba(255,255,255,.08);color:#fff}.appnav a.cur{background:rgba(255,217,138,.14);color:var(--gold-500);font-weight:600}
+.spacer{flex:1;position:relative;z-index:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:5px 11px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);white-space:nowrap;position:relative;z-index:1}
+.pill .led{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 24px 34px}
+.grid-main{display:grid;grid-template-columns:340px 1fr 340px;gap:18px;align-items:start}
+@media(max-width:1180px){.grid-main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(15,44,77,.06)}
+.card-h{display:flex;align-items:center;gap:9px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.card-h .no{width:22px;height:22px;border-radius:50%;background:var(--navy-700);color:#fff;font-size:11px;display:grid;place-items:center;font-weight:700;flex:none}
+.card-h .no.gold{background:var(--gold-700)}.card-h h3{font-size:13.5px;color:var(--navy-900);letter-spacing:.5px}
+.card-h .en{font-size:9px;color:var(--ink-400);letter-spacing:1px;font-weight:400}.card-b{padding:16px}
+.col{display:flex;flex-direction:column;gap:16px}
+label.fl{display:block;font-size:11.5px;color:var(--ink-500);margin-bottom:7px;font-weight:600}
+textarea.ta,select.sel{width:100%;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;padding:10px 12px;font-size:13px;color:var(--ink-900);outline:none;transition:var(--t)}
+textarea.ta:focus,select.sel:focus{border-color:var(--navy-500);box-shadow:0 0 0 3px rgba(36,104,168,.12)}
+textarea.ta{resize:vertical;line-height:1.7}
+.seg{display:flex;background:var(--navy-50);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink-500);font-size:12px;padding:8px;border-radius:7px;transition:var(--t)}
+.seg button.on{background:var(--navy-700);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-size:11.5px;color:var(--navy-700);background:#fff;border:1px solid var(--line-2);border-radius:16px;padding:6px 12px;cursor:pointer;transition:var(--t)}
+.chip:hover{border-color:var(--navy-500);background:var(--navy-50)}
+.chip.gold{color:var(--gold-700);border-color:var(--gold-600);background:var(--gold-100);font-weight:600}
+.btn{border:1px solid var(--line-2);background:#fff;color:var(--navy-700);font-size:12.5px;padding:9px 15px;border-radius:8px;font-weight:600;transition:var(--t)}
+.btn:hover{border-color:var(--navy-500);background:var(--navy-50)}
+.btn.gold{background:linear-gradient(135deg,var(--gold-500),var(--gold-600));color:var(--navy-900);border-color:transparent;font-weight:700}
+.btn.block{width:100%;padding:13px;font-size:14px;letter-spacing:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.note{font-size:10.5px;color:var(--ink-400);line-height:1.6;margin-top:9px}
+.pipe{display:flex;flex-direction:column}
+.stage{display:flex;gap:12px}.stage .rail{width:34px;display:flex;flex-direction:column;align-items:center;flex:none}
+.stage .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;border:2px solid var(--line-2);background:#fff;color:var(--ink-400);z-index:1}
+.stage .line{flex:1;width:2px;background:var(--line);min-height:22px;margin:3px 0}
+.stage.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}.stage.done .line{background:var(--ok)}
+.stage.run .dot{background:var(--navy-600);border-color:var(--navy-600);color:#fff;box-shadow:0 0 0 5px rgba(36,104,168,.14)}
+.stage.review .dot{background:var(--gold-500);border-color:var(--gold-600);color:var(--navy-900);box-shadow:0 0 0 5px rgba(255,217,138,.25)}
+.stage .body{flex:1;background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:12px}
+.stage.run .body{border-color:var(--navy-300)}.stage.review .body{border-color:var(--gold-600);background:linear-gradient(180deg,var(--gold-100),#fff)}
+.stage .top{display:flex;align-items:center;gap:8px}.stage .top h4{font-size:13px;color:var(--navy-900);flex:1}
+.stage .top .meta{font-size:10.5px;color:var(--ink-400)}.stage .desc{font-size:11.5px;color:var(--ink-500);line-height:1.6;margin-top:6px}
+.badge{font-size:10px;padding:2px 8px;border-radius:12px;font-weight:600}
+.badge.done{background:var(--ok-bg);color:var(--ok)}.badge.run{background:var(--navy-100);color:var(--navy-600)}
+.badge.review{background:var(--gold-100);color:var(--gold-700);border:1px solid var(--gold-600)}
+.badge.wait{background:#f0f3f6;color:var(--ink-400)}
+.bar{height:5px;border-radius:4px;background:var(--navy-100);overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:var(--navy-500)}
+.review-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.review-actions .btn{padding:7px 12px;font-size:11.5px}
+.picks{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.pick{text-align:left;border:1px solid var(--line-2);background:#fff;border-radius:8px;padding:9px 11px;font-size:12px;color:var(--ink-700);cursor:pointer;transition:var(--t)}
+.pick:hover{border-color:var(--navy-500);background:var(--navy-50)}.pick.rec{border-color:var(--gold-600);background:var(--gold-100)}
+.pick b{color:var(--navy-900)}
+.script{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.7;max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--ink-700);margin-top:9px}
+.log{background:#0c2239;border-radius:9px;padding:13px 14px;font-family:var(--mono);font-size:11px;line-height:1.85;color:#a9c6e2;max-height:280px;overflow:auto}
+.log .t{color:#5f83a8}.log .g{color:var(--gold-500)}.log .ok{color:#5fd39a}.log .err{color:#ff8b7e}
+.result{background:linear-gradient(135deg,var(--navy-800),var(--navy-600));border-radius:var(--r);padding:16px;color:#fff;position:relative;overflow:hidden}
+.result::after{content:"";position:absolute;right:-20px;bottom:-50px;width:150px;height:150px;border:1px solid rgba(255,255,255,.1);border-radius:50%}
+.result .rt{font-size:10px;color:var(--gold-500);letter-spacing:2px;margin-bottom:8px}
+.result .rtitle{font-size:14px;font-weight:600;margin-bottom:12px;position:relative;z-index:1}
+.result .meta{display:flex;gap:14px;margin-top:12px;font-size:10.5px;color:#a9c6e2;position:relative;z-index:1}.result .meta b{color:#fff}
+.empty{color:var(--ink-400);font-size:12px;text-align:center;padding:22px 8px;line-height:1.7}
+.footer-note{text-align:center;font-size:11px;color:var(--ink-400);padding:18px 0 0}
+</style>
+</head>
+<body>
+<div class="appbar">
+  <div class="brand"><div class="mark">云</div><h1>云谷回响</h1><small>一个人，一座声音工厂</small></div>
+  <nav class="appnav">
+    <a href="/console" class="cur">主控台</a>
+    <a href="/chat">简洁聊天</a>
+    <a href="http://127.0.0.1:7860/">语音合成</a>
+    <a href="http://127.0.0.1:7860/longform">长篇工作台</a>
+  </nav>
+  <span class="spacer"></span>
+  <span class="pill"><span class="led"></span>流水线就绪</span>
+</div>
+
+<div class="wrap">
+  <div class="grid-main">
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span class="no gold">▶</span><h3>创作起点</h3><span class="en">INPUT</span></div>
+        <div class="card-b">
+          <div style="margin-bottom:14px"><label class="fl">运行模式</label>
+            <div class="seg" id="modeSeg"><button class="on" data-mode="step">分步审核</button><button data-mode="auto">全自动出片</button></div>
+            <p class="note">分步：选题 / 台本两步等你确认；全自动：免审核一路跑到底。</p>
+          </div>
+          <div style="margin-bottom:14px"><label class="fl">主题 / 指令</label>
+            <textarea class="ta" id="topic" rows="5" placeholder="输入一个方向，例如：AI 会不会取代主播？&#10;也可粘贴台本（每行「名字：台词」）直接出片">搜索今日热点新闻，做一期播客</textarea>
+          </div>
+          <div style="margin-bottom:14px"><label class="fl">快捷指令</label>
+            <div class="chips" id="chips">
+              <span class="chip" data-t="搜索今日热点新闻">🔥 热点选题</span>
+              <span class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">🎙 给个话题</span>
+              <span class="chip gold" data-t="全自动出片：搜索今日热点新闻">⚡ 全自动出片</span>
+              <span class="chip" data-t="质检最新一期">✅ 质检最新一期</span>
+              <span class="chip" data-t="任务状态">📊 任务状态</span>
+            </div>
+          </div>
+          <button class="btn gold block" id="runBtn">▶　交给云谷回响</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span class="no gold">◈</span><h3>流水线进度</h3><span class="en">PIPELINE · 6 STAGES</span><span class="spacer"></span><span class="badge wait" id="runBadge">○ 待启动</span></div>
+        <div class="card-b">
+          <div class="pipe" id="pipe">
+            <div class="stage" data-s="1"><div class="rail"><div class="dot">①</div><div class="line"></div></div><div class="body"><div class="top"><h4>自动选题</h4><span class="meta">topic.py</span><span class="badge wait">待机</span></div><div class="desc">主题/热榜 → 候选 → 筛选定稿</div></div></div>
+            <div class="stage" data-s="2"><div class="rail"><div class="dot">②</div><div class="line"></div></div><div class="body"><div class="top"><h4>智能写稿</h4><span class="meta">writer.py</span><span class="badge wait">待机</span></div><div class="desc">「名字：台词」对谈台本</div></div></div>
+            <div class="stage" data-s="3"><div class="rail"><div class="dot">③</div><div class="line"></div></div><div class="body"><div class="top"><h4>分角色配音</h4><span class="meta">IndexTTS2</span><span class="badge wait">待机</span></div><div class="desc">独立音色 · 情绪可控 · 增量渲染</div><div class="bar"><i style="width:0"></i></div></div></div>
+            <div class="stage" data-s="4"><div class="rail"><div class="dot">④</div><div class="line"></div></div><div class="body"><div class="top"><h4>混音导出</h4><span class="meta">ffmpeg VBR</span><span class="badge wait">待机</span></div><div class="desc">多轨混音 → MP3 + SRT</div></div></div>
+            <div class="stage" data-s="5"><div class="rail"><div class="dot">⑤</div><div class="line"></div></div><div class="body"><div class="top"><h4>质检回听</h4><span class="meta">faster-whisper</span><span class="badge wait">待机</span></div><div class="desc">成片转写逐行核对台本</div></div></div>
+            <div class="stage" data-s="6"><div class="rail"><div class="dot">⑥</div></div><div class="body"><div class="top"><h4>交付成片</h4><span class="meta">OUTPUT</span><span class="badge wait">待机</span></div><div class="desc">MP3 · SRT · 多轨工程 · 质检报告</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <div class="card-h"><span class="no">▸</span><h3>实时日志</h3><span class="en">LIVE LOG</span></div>
+        <div class="card-b"><div class="log" id="log"><div><span class="t">[READY]</span> 流水线就绪，等待任务…</div></div></div>
+      </div>
+      <div class="result">
+        <div class="rt">PREVIEW · 最新成片</div>
+        <div class="rtitle" id="resultTitle">尚未生成成片</div>
+        <div class="empty" style="color:#9fc0de">提交任务后，成片信息将显示在这里</div>
+        <div class="meta" id="resultMeta" hidden></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-note">主控台把「选题 → 写稿 → 配音 → 导出 → 质检」可视化；金色节点 = 需要你拍板的审核点。后端 /api/chat、/api/task/{tid}（7862）。</div>
+</div>
+
+<script>
+const API = '';  // 同源：7862 服务本身提供本页与 API
+const logEl = document.getElementById('log');
+const runBtn = document.getElementById('runBtn');
+const runBadge = document.getElementById('runBadge');
+let mode = 'step', polling = null;
+
+function setMode(m){ mode = m; }
+document.getElementById('modeSeg').querySelectorAll('button').forEach(b=>{
+  b.onclick=()=>{ document.getElementById('modeSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); mode=b.dataset.mode; };
+});
+document.getElementById('chips').querySelectorAll('.chip').forEach(c=>{
+  c.onclick=()=>{ document.getElementById('topic').value=c.dataset.t; };
+});
+
+function log(line, cls){
+  const d=document.createElement('div');
+  const t=document.createElement('span'); t.className='t'; t.textContent='['+new Date().toLocaleTimeString('zh-CN',{hour12:false}).slice(0,5)+'] ';
+  d.appendChild(t);
+  const s=document.createElement('span'); if(cls) s.className=cls; s.textContent=line;
+  d.appendChild(s); logEl.appendChild(d); logEl.scrollTop=logEl.scrollHeight;
+}
+function setStage(n, state){
+  document.querySelectorAll('.stage').forEach(el=>{
+    const i=+el.dataset.s;
+    if(i<n){ el.classList.remove('run','review'); el.classList.add('done'); el.querySelector('.badge').className='badge done'; el.querySelector('.badge').textContent='完成'; el.querySelector('.dot').textContent='✓'; }
+    else if(i===n){ el.classList.remove('done'); el.classList.add(state||'run'); const b=el.querySelector('.badge'); b.className='badge '+(state||'run'); b.textContent= state==='review'?'待审核':'进行中'; }
+    else { el.classList.remove('done','run','review'); el.querySelector('.badge').className='badge wait'; el.querySelector('.badge').textContent='待机'; }
+  });
+}
+function renderPaused(tid, stage, pend){
+  const s2=document.querySelector('.stage[data-s="2"] .body');
+  const s3=document.querySelector('.stage[data-s="3"] .body');
+  if(stage==='topic_pick'){
+    setStage(2,'review');
+    log('选题完成，等待你挑一个','g');
+    let box=s2.querySelector('.picks'); if(!box){ box=document.createElement('div'); box.className='picks'; s2.appendChild(box); }
+    box.innerHTML='';
+    (pend.candidates||[]).forEach((c,i)=>{
+      const b=document.createElement('button'); b.className='pick'+(c.title===pend.recommended_title?' rec':'');
+      const bb=document.createElement('b'); bb.textContent=(i+1)+'. '+c.title; b.appendChild(bb);
+      b.appendChild(document.createTextNode((c.angle||'')+(c.hook?' ——'+c.hook:'')));
+      b.onclick=()=>act(tid,'/pick',{pick:i+1}); box.appendChild(b);
+    });
+  } else if(stage==='script_review'){
+    setStage(2,'done'); setStage(3,'review');
+    const sc=pend.script||{};
+    log('台本《'+(sc.title||'')+'》已生成，'+(sc.lines||[]).length+' 行，等待审核','g');
+    let pre=s3.querySelector('.script'); if(!pre){ pre=document.createElement('div'); pre.className='script'; s3.insertBefore(pre,s3.querySelector('.bar')); }
+    pre.textContent=sc.text||'';
+    let box=s3.querySelector('.review-actions'); if(!box){ box=document.createElement('div'); box.className='review-actions'; s3.appendChild(box); }
+    box.innerHTML='';
+    const ok=document.createElement('button'); ok.className='btn gold'; ok.textContent='✓ 确认，开始配音'; ok.onclick=()=>act(tid,'/review',{ok:true});
+    const fb=document.createElement('button'); fb.className='btn'; fb.textContent='✏ 给修改意见';
+    fb.onclick=()=>{ const note=prompt('输入修改意见（例如：开场太长 / 多举生活例子）：'); if(note&&note.trim()) act(tid,'/review',{feedback:note.trim()}); };
+    box.appendChild(ok); box.appendChild(fb);
+  }
+}
+function doneMsg(r){
+  setStage(6,'done'); runBadge.className='badge done'; runBadge.textContent='✓ 完成';
+  log('完成！','ok');
+  const ex=r.export||{};
+  document.getElementById('resultTitle').textContent='台本《'+(r.title||'云谷回响')+'》';
+  const m=document.getElementById('resultMeta'); m.hidden=false;
+  m.innerHTML='<span>文件 <b>'+(ex.file||'—')+'</b></span><span>时长 <b>'+((ex.duration||0).toFixed(1))+'s</b></span><span>码率 <b>'+(ex.kbps||'—')+'k</b></span>';
+  if(r.verify) log('质检 '+(r.verify.lines_ok||0)+'/'+(r.verify.lines_total||0)+' 行正常','ok');
+}
+function poll(tid){
+  clearInterval(polling);
+  polling=setInterval(async()=>{
+    try{
+      const r=await(await fetch(API+'/api/task/'+tid)).json();
+      if(r.log&&r.log.length) log(r.log[r.log.length-1]);
+      if(r.status==='paused'){ clearInterval(polling); runBtn.disabled=false; renderPaused(tid,r.stage,r.pending); }
+      else if(r.status!=='running'){
+        clearInterval(polling); runBtn.disabled=false;
+        if(r.status==='done') doneMsg(r.result||{});
+        else { log('失败：'+((r.result||{}).error||'未知错误'),'err'); runBadge.className='badge'; runBadge.textContent='失败'; }
+      }
+    }catch(e){ clearInterval(polling); runBtn.disabled=false; log('轮询失败：'+e,'err'); }
+  },1200);
+}
+async function act(tid,path,body){
+  log('已提交：'+(body.ok?'确认':body.pick?('选题 '+body.pick):'反馈'));
+  const r=await(await fetch(API+'/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+  if(!r.ok){ log('操作失败：'+(r.error||''),'err'); return; }
+  runBtn.disabled=true; runBadge.className='badge run'; runBadge.textContent='● 运行中';
+  poll(tid);
+}
+async function go(text){
+  text=(text||document.getElementById('topic').value).trim(); if(!text)return;
+  log('▶ '+text);
+  runBtn.disabled=true; runBadge.className='badge run'; runBadge.textContent='● 启动中';
+  setStage(1,'run');
+  try{
+    const r=await(await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
+    if(!r.ok){ log('启动失败：'+(r.error||''),'err'); runBtn.disabled=false; return; }
+    log('任务已创建 '+r.task_id,'g'); poll(r.task_id);
+  }catch(e){ log('连接失败：'+e+'（请确认 7862 服务已启动）','err'); runBtn.disabled=false; }
+}
+runBtn.onclick=()=>go();
+document.getElementById('topic').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();} });
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云谷回响 · 工作台门户</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: linear-gradient(160deg, #0f2c4d 0%, #1a4a7a 60%, #2468a8 100%);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 32px 16px;
+  }
+  .brand {
+    color: #fff; text-align: center; margin-bottom: 34px;
+  }
+  .brand h1 { font-size: 30px; letter-spacing: 8px; margin-bottom: 10px; }
+  .brand p { font-size: 13px; color: #d7e7f7; letter-spacing: 2px; }
+  .brand .badge {
+    display: inline-block; font-size: 11px; color: #ffd98a;
+    border: 1px solid rgba(255,217,138,.5); border-radius: 20px;
+    padding: 3px 14px; margin-top: 12px; letter-spacing: 3px;
+  }
+  .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 1180px; }
+  a.card {
+    display: block; width: 260px; padding: 24px 22px;
+    background: rgba(255,255,255,.96); border-radius: 14px;
+    text-decoration: none; color: #1f2733;
+    box-shadow: 0 12px 40px rgba(0,0,0,.3);
+    transition: transform .18s, box-shadow .18s;
+  }
+  a.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.4);
+  }
+  .card .ico { font-size: 34px; margin-bottom: 12px; }
+  .card h2 { font-size: 17px; color: #0f2c4d; margin-bottom: 8px; letter-spacing: 1px; }
+  .card p { font-size: 12.5px; line-height: 1.7; color: #55637a; }
+  .card .go {
+    display: inline-block; margin-top: 14px; font-size: 12px;
+    color: #2468a8; font-weight: 600; letter-spacing: 1px;
+  }
+  .card.gold { border-top: 3px solid #b8860b; }
+  .foot { margin-top: 34px; color: #9ab8d6; font-size: 11px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <h1>云谷回响</h1>
+    <p>全自动播客流水线 · 一个人，一座声音工厂</p>
+    <span class="badge">OPC HACKATHON</span>
+  </div>
+  <div class="cards">
+    <a class="card gold" href="http://127.0.0.1:7862/console">
+      <div class="ico">◈</div>
+      <h2>流水线主控台</h2>
+      <p>选题 → 写稿 → 配音 → 导出 → 质检，六阶段可视化；金色节点等你拍板</p>
+      <span class="go">进入 →</span>
+    </a>
+    <a class="card" href="http://127.0.0.1:7862/chat">
+      <div class="ico">💬</div>
+      <h2>对话控制台</h2>
+      <p>极简对话式入口：给个主题，一步步出片，带 6 环节实时进度条，候选与台本都等你确认</p>
+      <span class="go">进入 →</span>
+    </a>
+    <a class="card" href="/">
+      <div class="ico">🎙</div>
+      <h2>语音合成</h2>
+      <p>单句合成 · 音色克隆（3~10 秒参考音频）· 8 轴情绪控制 · 预设与模型管理</p>
+      <span class="go">进入 →</span>
+    </a>
+    <a class="card gold" href="/longform">
+      <div class="ico">📝</div>
+      <h2>长篇工作台</h2>
+      <p>台本导入 → 角色分组 → 批量配音 → 多轨时间轴 → 混音导出（改一行只重跑一行）</p>
+      <span class="go">进入 →</span>
+    </a>
+  </div>
+  <div class="foot">全本地推理 · 零 API 费 · 数据不出本机</div>
+</body>
+</html>
