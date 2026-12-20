@@ -272,6 +272,22 @@ def run(direction: str = "",
         # 「用完即关」：质检完成后让 ASR 服务卸载 whisper（下次用时再加载）
         asr.unload()
         result["verify"] = rep
+
+    # ⑦ 产物落盘到用户指定的工作目录（成片 + SRT + 质检报告）
+    try:
+        from . import workspace as _ws
+        exp_dir = os.path.normpath(os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "..",
+            "longform", "scripts", str(sid), "export"))
+        mp3 = os.path.join(exp_dir, out.get("file") or "")
+        srt_name = out.get("srt")
+        srt = os.path.join(exp_dir, srt_name) if srt_name else None
+        wsd = _ws.save_artifacts(mp3, srt, title=script["title"], sid=str(sid),
+                                 report=result.get("verify"))
+        result["workspace"] = wsd
+        log(f"   已存入工作目录：{wsd['dir']}")
+    except Exception as e:  # noqa: BLE001
+        log(f"   ⚠ 产物落盘失败（不影响成片）：{e}")
     return result
 
 

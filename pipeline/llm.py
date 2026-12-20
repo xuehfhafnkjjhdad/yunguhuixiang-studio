@@ -59,12 +59,19 @@ def _load_config_file() -> Dict[str, Any]:
 def resolve_config(channel: Optional[str] = None) -> Dict[str, str]:
     """按优先级解析出当前通道的 base_url / api_key / model。
 
+    优先级：环境变量 > 统一配置 pipeline/config.json > llm_config.json > 默认。
     返回 dict 键：channel, base_url, api_key, model。
     """
     cfg = _load_config_file()
+    try:
+        from . import config as _pc
+        ucfg = _pc.load()
+    except Exception:  # noqa: BLE001
+        ucfg = {}
     env = os.environ
 
     chan = (channel or env.get("PODCAST_LLM_CHANNEL")
+            or ucfg.get("llm_channel")
             or cfg.get("channel") or "cloud").strip().lower()
     if chan not in ("cloud", "local"):
         raise LLMError(f"未知通道：{chan}（仅支持 cloud / local）")
@@ -74,19 +81,20 @@ def resolve_config(channel: Optional[str] = None) -> Dict[str, str]:
             "channel": "local",
             "base_url": (cfg.get("local_base_url") or _LOCAL_BASE_URL).rstrip("/"),
             "api_key": cfg.get("local_api_key") or "ollama",  # Ollama 不校验，占位即可
-            "model": cfg.get("local_model") or _LOCAL_DEFAULT_MODEL,
+            "model": (ucfg.get("local_model_label") or cfg.get("local_model")
+                      or _LOCAL_DEFAULT_MODEL),
         }
 
-    base_url = (env.get("PODCAST_LLM_BASE_URL")
+    base_url = (env.get("PODCAST_LLM_BASE_URL") or ucfg.get("cloud_base_url")
                 or cfg.get("base_url") or _CLOUD_FALLBACK_BASE_URL).rstrip("/")
-    api_key = (env.get("PODCAST_LLM_API_KEY")
+    api_key = (env.get("PODCAST_LLM_API_KEY") or ucfg.get("cloud_api_key")
                or cfg.get("api_key") or "")
-    model = (env.get("PODCAST_LLM_MODEL")
+    model = (env.get("PODCAST_LLM_MODEL") or ucfg.get("cloud_model")
              or cfg.get("model") or _CLOUD_FALLBACK_MODEL)
     if not api_key:
         raise LLMError(
-            "云端通道缺少 API Key：请设置环境变量 PODCAST_LLM_API_KEY，"
-            "或在 pipeline/llm_config.json 中填入 api_key")
+            "云端通道缺少 API Key：请在页面「⚙ 设置」填写并保存，"
+            "或设置环境变量 PODCAST_LLM_API_KEY")
     return {"channel": "cloud", "base_url": base_url,
             "api_key": api_key, "model": model}
 

@@ -250,6 +250,20 @@ def _stage_render(tid: str) -> None:
                   f"疑似问题 {rep['lines_weak']} 行")
     asr.unload()
     result["verify"] = rep
+    # 产物落盘到工作目录
+    try:
+        from . import workspace as _ws
+        exp_dir = os.path.normpath(os.path.join(
+            _DIR, "..", "longform", "scripts", str(sid), "export"))
+        mp3 = os.path.join(exp_dir, out.get("file") or "")
+        srt_name = out.get("srt")
+        srt = os.path.join(exp_dir, srt_name) if srt_name else None
+        wsd = _ws.save_artifacts(mp3, srt, title=script["title"],
+                                 sid=str(sid), report=rep)
+        result["workspace"] = wsd
+        _log(tid, f"   已存入工作目录：{wsd['dir']}")
+    except Exception as e:  # noqa: BLE001
+        _log(tid, f"   ⚠ 产物落盘失败（不影响成片）：{e}")
     _log(tid, "✅ 全部完成")
     _done(tid, result)
 
@@ -271,8 +285,10 @@ def _exec_auto(tid: str, intent: Dict[str, Any]) -> None:
         elif "成片质检" in s or "质检" in s:
             _set_stage(tid, "verify")
 
+    from . import llm, skill
     kwargs: Dict[str, Any] = {"minutes": 3, "verify": True,
                               "export_fmt": "mp3",
+                              "chat_fn": skill.wrap_chat(llm.chat),
                               "on_progress": _auto_progress}
     if intent["intent"] == "hot":
         kwargs.update(direction="", list_source="hn")
@@ -287,7 +303,8 @@ def _exec_auto(tid: str, intent: Dict[str, Any]) -> None:
     _log(tid, "✅ 全部完成")
     _done(tid, {"sid": result["sid"], "title": result["script"]["title"],
                 "export": result.get("export"),
-                "verify": result.get("verify")})
+                "verify": result.get("verify"),
+                "workspace": result.get("workspace")})
 
 
 def _exec_verify(tid: str) -> None:

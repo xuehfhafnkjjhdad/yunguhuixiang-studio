@@ -49,6 +49,8 @@ from fastapi import APIRouter, Body, FastAPI, File, Form, Request, Response, Upl
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from omegaconf import OmegaConf
 from urllib.parse import quote
+import urllib.request  # 云谷回响：单端口反向代理 → 本地流水线服务 7862（标准库，不引入新依赖）
+import urllib.error
 from indextts.utils.presets import (
     list_presets,
     save_preset,
@@ -1537,9 +1539,113 @@ def portal():
                         headers={"Cache-Control": "no-store"})
 
 
+# ---- 云谷回响：单端口对外，流水线服务转发到本地 7862 ----
+# 前端页面（console/chat）是 web/ 下的静态文件，由本服务直接返回；
+# 流水线 API 透传到 7862，浏览器只需访问一个端口 7860。
+_PIPELINE_BASE = "http://127.0.0.1:7862"
+
+
+async def _proxy_pipeline(path: str, request: Request):
+    """把请求透传给 7862 流水线服务，原样回传状态/响应体。"""
+    url = _PIPELINE_BASE + path
+    if request.url.query:
+        url += "?" + request.url.query
+    body = await request.body()
+    headers = {k: v for k, v in request.headers.items()
+               if k.lower() in ("content-type", "authorization")}
+    try:
+        req = urllib.request.Request(url, data=body if body else None,
+                                     headers=headers, method=request.method)
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return Response(
+                content=r.read(),
+                status_code=r.status,
+                media_type=r.headers.get("content-type", "application/json"),
+            )
+    except urllib.error.HTTPError as e:
+        # 上游返回 4xx/5xx（如任务不存在 404）时，原样回传状态码与响应体
+        return Response(content=e.read(), status_code=e.code,
+                        media_type=e.headers.get("content-type", "application/json"))
+    except urllib.error.URLError as e:
+        return JSONResponse(
+            {"ok": False, "error": f"流水线服务 7862 不可用：{e.reason}"},
+            status_code=502,
+        )
+
+
+@app.api_route("/api/chat", methods=["GET", "POST", "OPTIONS"], include_in_schema=False)
+@app.api_route("/api/task/{tid:path}", methods=["GET", "POST", "OPTIONS"], include_in_schema=False)
+async def pipeline_proxy(request: Request, tid: str = ""):
+    return await _proxy_pipeline(request.url.path, request)
+
+
+@app.get("/console", include_in_schema=False)
+def console_page():
+    """流水线主控台（静态页，与 API 同源）。"""
+    path = os.path.join(_WEB_DIR, "console.html")
+    if not os.path.exists(path):
+        raise HTTPException(404, "web/console.html not found")
+    return FileResponse(path, media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/chat", include_in_schema=False)
+def chat_page():
+    """对话控制台（静态页，与 API 同源）。"""
+    path = os.path.join(_WEB_DIR, "chat.html")
+    if not os.path.exists(path):
+        raise HTTPException(404, "web/chat.html not found")
+    return FileResponse(path, media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/assets/{name:path}")
 def asset(name: str):
     return _asset_response(name)
+
+
+@app.get("/api/config", include_in_schema=False)
+def get_config():
+    """读统一配置（密钥打码）。"""
+    try:
+        import pipeline.config as pcfg
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"配置模块不可用: {e}")
+    return {"ok": True, **pcfg.public_view()}
+
+
+@app.post("/api/config", include_in_schema=False)
+def set_config(payload: dict = None):
+    """保存配置（工作目录 / 模型通道 / 云端参数）。
+
+    cloud_api_key 传入打码值（含 *）视为未修改。
+    """
+    try:
+        import pipeline.config as pcfg
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"配置模块不可用: {e}")
+    payload = dict(payload or {})
+    key = str(payload.get("cloud_api_key") or "")
+    if "*" in key:
+        payload.pop("cloud_api_key", None)
+    pcfg.save(payload)
+    return {"ok": True, **pcfg.public_view()}
+
+
+@app.post("/api/config/test", include_in_schema=False)
+def test_config(payload: dict = None):
+    """连接测试：本地查模型目录 / 云端试调一次。"""
+    try:
+        import pipeline.config as pcfg
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"配置模块不可用: {e}")
+    p = dict(payload or {})
+    key = str(p.get("api_key") or p.get("cloud_api_key") or "")
+    if "*" in key:
+        key = ""
+    return pcfg.test_connection(channel=p.get("channel"),
+                                base_url=p.get("cloud_base_url"),
+                                model=p.get("cloud_model"), api_key=key)
 
 
 @api.get("/status")

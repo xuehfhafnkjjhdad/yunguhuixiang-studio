@@ -20,6 +20,36 @@
 <link rel="stylesheet" href="/assets/style.css?v={style.css}">
 </head>
 <body>
+<script>
+/* 云谷回响 · 统一导航条（自注入，跨端口，静态刷新即生效） */
+(function(){
+  if(window.__ygNavDone)return;window.__ygNavDone=1;
+  var H=38;
+  var css='.yg-nav{position:fixed;top:0;left:0;right:0;height:'+H+'px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;background:linear-gradient(135deg,#0f2c4d,#1a4a7a);color:#fff;font-family:"Microsoft YaHei",sans-serif;box-shadow:0 2px 12px rgba(15,44,77,.35);z-index:9999;flex-wrap:nowrap;overflow-x:auto}'
+    +'.yg-nav a{color:#cfe0f0;text-decoration:none;font-size:12.5px;padding:6px 12px;border-radius:7px;white-space:nowrap}'
+    +'.yg-nav a:hover{background:rgba(255,255,255,.14);color:#fff}'
+    +'.yg-nav a.cur{background:linear-gradient(135deg,#ffd98a,#d9a441);color:#0f2c4d;font-weight:700}'
+    +'.yg-nav .yg-brand{color:#ffd98a;font-weight:700;letter-spacing:2px;margin-right:10px;font-size:13px;white-space:nowrap}'
+    +'.yg-nav .yg-sep{flex:1;min-width:8px}'
+    +'.yg-nav .yg-tip{color:#9fc0e0;font-size:11px;white-space:nowrap}';
+  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  var port=location.port,path=location.pathname,cur='';
+  if(port==='7862'){cur=(path==='/console')?'console':'chat';}
+  else if(path==='/portal')cur='portal';
+  else if(path==='/longform'||path==='/timeline'||path==='/sfxbench')cur='longform';
+  else cur='voice';
+  var items=[['portal','门户','/portal'],['console','主控台','/console'],['voice','语音合成','/'],['longform','长篇工作台','/longform'],['chat','对话控制台','/chat']];
+  var nav=document.createElement('div');nav.className='yg-nav';
+  nav.innerHTML='<span class="yg-brand">◈ 云谷回响</span>'+items.map(function(it){return '<a href="'+it[2]+'"'+(it[0]===cur?' class="cur"':'')+'>'+it[1]+'</a>';}).join('')+'<span class="yg-sep"></span><span class="yg-tip">一个人，一座声音工厂</span>';
+  document.body.insertBefore(nav,document.body.firstChild);
+  var pb=parseFloat(getComputedStyle(document.body).paddingTop)||0;
+  document.body.style.paddingTop=(pb+H)+'px';
+  ['header','.lf-head','.tl-topbar','.sb-top'].forEach(function(sel){
+    var el=document.querySelector(sel);
+    if(el&&getComputedStyle(el).position==='sticky')el.style.top=H+'px';
+  });
+})();
+</script>
 
 <!-- 图标精灵：内联 SVG，描边走 currentColor，深浅两套主题共用一份。
      刻意不用字体图标（外链字体在离线/国内环境不可达）也不用 PNG（换主题要备两套）。

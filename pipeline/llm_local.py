@@ -13,10 +13,24 @@ import json
 import os
 from typing import List, Optional
 
-# 默认模型目录（modelscope download --local_dir 位置）
+# 默认模型目录（可由统一配置 pipeline/config.json 的 local_model_dir 覆盖）
 _DEFAULT_DIR = r"D:\ai-tts\tmp\hf_models\qwen2.5-7b"
-# 可通过环境变量覆盖
-_DIR = os.environ.get("PODCAST_LOCAL_LLM_DIR") or _DEFAULT_DIR
+
+
+def _model_dir() -> str:
+    """解析模型目录：环境变量 > 统一配置 > 默认。"""
+    env = os.environ.get("PODCAST_LOCAL_LLM_DIR")
+    if env:
+        return env
+    try:
+        from . import config as _pc
+        d = _pc.load().get("local_model_dir")
+        if d:
+            return d
+    except Exception:  # noqa: BLE001
+        pass
+    return _DEFAULT_DIR
+
 
 _model = None
 _tokenizer = None
@@ -31,12 +45,14 @@ def _load():
     global _model, _tokenizer
     if _model is not None:
         return
-    if not os.path.isdir(_DIR):
+    _dir = _model_dir()
+    if not os.path.isdir(_dir):
         raise LocalLLMError(
-            f"本地模型目录不存在：{_DIR}。"
-            "请先执行：python -m modelscope download "
+            f"本地模型目录不存在：{_dir}。"
+            "请在页面「⚙ 设置」中填写本地模型目录，"
+            "或执行：python -m modelscope download "
             "--model Qwen/Qwen2.5-7B-Instruct "
-            f"--local_dir {_DIR}")
+            f"--local_dir {_dir}")
     import torch
     from transformers import (AutoModelForCausalLM, AutoTokenizer,
                               BitsAndBytesConfig)
@@ -45,9 +61,9 @@ def _load():
     bnb = BitsAndBytesConfig(load_in_4bit=True,
                              bnb_4bit_compute_dtype=torch.bfloat16,
                              bnb_4bit_quant_type="nf4")
-    _tokenizer = AutoTokenizer.from_pretrained(_DIR)
+    _tokenizer = AutoTokenizer.from_pretrained(_dir)
     _model = AutoModelForCausalLM.from_pretrained(
-        _DIR, quantization_config=bnb, device_map="auto",
+        _dir, quantization_config=bnb, device_map="auto",
         torch_dtype="bfloat16", trust_remote_code=True)
     _model.eval()
     print("[llm_local] 模型就绪", flush=True)
@@ -96,5 +112,6 @@ def unload() -> None:
 
 def health() -> bool:
     """模型目录是否就绪（不做真实加载）。"""
-    return os.path.isdir(_DIR) and os.path.isfile(
-        os.path.join(_DIR, "config.json"))
+    d = _model_dir()
+    return os.path.isdir(d) and os.path.isfile(
+        os.path.join(d, "config.json"))

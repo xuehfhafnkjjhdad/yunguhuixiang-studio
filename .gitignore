@@ -118,3 +118,6 @@ _patch_backup/
 pipeline/_chat_*.txt
 pipeline/_chat_script.txt
 longform/
+
+# 含密钥的本地配置（不入库）
+pipeline/config.json
