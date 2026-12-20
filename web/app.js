@@ -263,6 +263,7 @@ function saveDraft() {
   const draft = {
     version: 1,
     text: $("text").value,
+    title: $("pxTitle").value,
     curPresetName,
     libTab: curLib,
     emoMode: $("emoMode").value,
@@ -303,6 +304,7 @@ function syncDraftUi() {
 
 function applyDraft(draft) {
   if (draft) {
+    if (typeof draft.title === "string") $("pxTitle").value = draft.title.slice(0, 80);
     if (typeof draft.text === "string") $("text").value = draft.text;
     if (typeof draft.curPresetName === "string") curPresetName = draft.curPresetName;
     if (draft.emoMode != null) $("emoMode").value = String(draft.emoMode);
@@ -737,8 +739,18 @@ spkFile.addEventListener("change", () => spkFile.files[0] && userPickedSpk(spkFi
 let draftSaveTimer = null;
 function scheduleDraftSave() {
   clearTimeout(draftSaveTimer);
-  draftSaveTimer = setTimeout(saveDraft, 400);
+  draftSaveTimer = setTimeout(() => {
+    draftSaveTimer = null;
+    saveDraft();
+  }, 400);
 }
+// The station menu can leave the page before the deferred draft write.
+window.addEventListener("pagehide", () => {
+  if (!draftSaveTimer) return;
+  clearTimeout(draftSaveTimer);
+  draftSaveTimer = null;
+  saveDraft();
+});
 const spkPlayerBox = $("spkPlayerBox");
 spkPlayerBox.addEventListener("dragover", (e) => { e.preventDefault(); spkPlayerBox.classList.add("over"); });
 spkPlayerBox.addEventListener("dragleave", () => spkPlayerBox.classList.remove("over"));
@@ -1244,7 +1256,7 @@ function syncSentenceNote() {
   $("sentencePerSegmentNote").hidden = !$("sentencePerSegment").checked;
 }
 
-// 前 5 项参数是 range + 配套的 <id>Num 数字框；repPen / lenPen / gapMs 天生就是
+// 滑块参数是 range + 配套的 <id>Num 数字框；repPen / lenPen 天生就是
 // number 输入，本身即数字框，此时 numEl 直接返回它自己。
 const numEl = (id) => {
   const paired = $(id + "Num");
@@ -1278,8 +1290,8 @@ function normalizeParam(id, raw) {
 
 function paramLabel(id) {
   const lab = document.querySelector(`label[for="${id}"]`);
-  // label 形如「重复惩罚 <span>repetition_penalty</span>」，取中文那半截
-  return lab ? (lab.firstChild.textContent || "").trim() : id;
+  // 跳过图标和单位，只取标签的中文文本。
+  return lab ? (Array.from(lab.childNodes).find(node => node.nodeType === Node.TEXT_NODE)?.textContent || "").trim() : id;
 }
 
 /* 发请求前把所有参数收敛到合法区间，并把界面显示一起回夹。
@@ -1353,7 +1365,7 @@ function bindParamEvents() {
       if (raw === "" || raw === "-" || raw === ".") return; // 打字中间态，等 blur 兜底
       const v = normalizeParam(p.id, raw);
       if (v === null) return;
-      // el === num 时（repPen/lenPen/gapMs）不能回写，否则会把正在输入的内容
+      // el === num 时（repPen/lenPen）不能回写，否则会把正在输入的内容
       // 覆盖掉——例如输入 "0.5"，打到 "0" 就被夹成 0.1。
       if (el !== num) {
         el.value = v;            // 滑块跟着走；数字框保留用户原文
@@ -1777,6 +1789,7 @@ async function importTextFile(file) {
     });
     if (!ok) return;
   }
+  $("pxTitle").value = file.name.replace(/\.[^.]+$/, "").slice(0, 80);
   importText(text);
   const parts = [`已导入 ${file.name}`, `${chars} 字`, res.encoding];
   if (truncated) parts.push(`已截断到 ${TEXT_CHARS_HARD} 字`);
@@ -1875,6 +1888,7 @@ let curJobState = "";         // queued | running | stopping
 function setResultVisible(visible) {
   // 结束时清空 inline display，让 CSS 接管（宽屏下 #resultBody 是 flex 纵向容器，
   // 写死 "block" 会把 CSS 的 display:flex 覆盖掉，编辑面板就压不到底部）
+  $("resultCard").classList.toggle("has-audio", visible);
   resultBody.style.display = visible ? "" : "none";
   emptyHint.style.display = visible ? "none" : "";
 }
@@ -2121,7 +2135,7 @@ function audioHintText(kind) {
 }
 
 function defaultSpkName() {
-  return supportedVideoExts.length ? "点击选择或拖入音频 / 视频文件" : "点击选择或拖入音频文件";
+  return supportedVideoExts.length ? "上传或拖入音频 / 视频" : "上传或拖入参考音频";
 }
 
 function updateAudioHint() {
@@ -2997,6 +3011,7 @@ async function loadResult(url, elapsed, serverFile, opts) {
   // 换音频前必须摘掉上一次「播放选中」挂的 timeupdate：
   // 否则新音频播到上次选区的结束时间就被自动暂停，看起来像播放器坏了。
   if (selStopTick) { player.removeEventListener("timeupdate", selStopTick); selStopTick = null; }
+  player.dispatchEvent(new Event("sourcechanging"));
   player.src = url;
   try {
     const buf = await (await fetch(url)).arrayBuffer();
@@ -3026,6 +3041,7 @@ async function loadResult(url, elapsed, serverFile, opts) {
     + ` / ${(trim.buffer.sampleRate / 1000).toFixed(1)}kHz`;
   syncAxis();
   updateDlName();
+  player.dispatchEvent(new CustomEvent("sourceready", { detail: { buffer: trim.buffer } }));
   await refreshSubRow(subtitle);
   drawTrimWave();
   return true;
@@ -4478,6 +4494,7 @@ function renderLib() {
           // persist=true：示例音频也要进草稿。以前传 false（理由是"服务端已有这个文件"），
           // 结果是刷新后文本/参数都还在、音色却回到了空占位——和预设路径行为不一致（BUG-008）。
           setSpkFile(file);
+          $("pxTitle").value = "";
           $("text").value = ex.text || "";
           $("charCount").textContent = `${textUnits((ex.text || "").trim())} 字`;
           $("emoMode").value = String(ex.emo_mode ?? 0);
@@ -5787,7 +5804,7 @@ const FOOT_HINT = {
     { keys: ["Ctrl", "Enter"], text: "生成" },
     { keys: ["Space"], text: "播放暂停" },
     { keys: ["Ctrl", "S"], text: "存预设" },
-    { keys: [], text: "主题跟随系统偏好，可点右上角切换" },
+    { keys: [], text: "可在设备状态栏切换主题" },
   ],
   presets: [
     { keys: [], text: "预设存于服务端，跨会话可用" },
@@ -5874,6 +5891,7 @@ async function switchPage(name, updateHash = true, anchor = "") {
       p.classList.toggle("cur", on);
       p.hidden = !on;
     });
+    document.body.dataset.view = name;
     renderFootHint(name);
     if (name === "model") refreshModelPage();
     if (name === "presets") refreshPmList();
@@ -5931,7 +5949,7 @@ function guideTocList(tokens) {
 }
 
 function guideHeaderOffset() {
-  const h = document.querySelector("header");
+  const h = document.querySelector(".px-nav");
   return (h ? h.getBoundingClientRect().height : 0) + 16;
 }
 
@@ -7071,7 +7089,7 @@ document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
-    if (!genBtn.disabled) genBtn.click();
+    if (!genBtn.disabled && curPage === "gen") genBtn.click();
     return;
   }
   if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {

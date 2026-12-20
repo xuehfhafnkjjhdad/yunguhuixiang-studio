@@ -47,17 +47,17 @@
   `;
 
   const html = `
-  <div id="kghx-mask"><div id="kghx-panel">
-    <h3>⚙ 设置 · 云谷回响</h3>
+  <div id="kghx-mask"><div id="kghx-panel" role="dialog" aria-modal="true" aria-label="模型与工作目录设置">
+    <h3>设置 · 云谷回响</h3>
     <div class="body">
-      <div class="k-sec">📁 工作目录（成片 / 台本 / 质检报告输出到这里）</div>
+      <div class="k-sec">工作目录（成片 / 台本 / 质检报告输出到这里）</div>
       <div class="k-row">
         <label>工作目录路径</label>
         <input type="text" id="k-wd" placeholder="例如 D:\\PodcastWorkspace">
         <div class="k-hint" id="k-wd-hint">保存后自动创建；每期节目一个子文件夹。</div>
       </div>
 
-      <div class="k-sec">🧠 模型通道</div>
+      <div class="k-sec">模型通道</div>
       <div class="k-row k-ch">
         <label id="k-ch-local"><input type="radio" name="k-ch" value="local">本地模型（零 API 费）</label>
         <label id="k-ch-cloud"><input type="radio" name="k-ch" value="cloud">云端 API</label>
@@ -105,9 +105,9 @@
     document.head.appendChild(st);
     const bar = document.createElement('div');
     bar.id = 'kghx-bar';
-    bar.innerHTML = `<div id="kghx-badge"><span class="ch">…</span>
-      <span class="wd" id="kghx-wd"></span></div>`;
-    document.body.appendChild(bar);
+    bar.innerHTML = `<button type="button" aria-label="模型与工作目录设置" id="kghx-badge"><span class="ch">读取中</span>
+      <span class="wd" id="kghx-wd"></span></button>`;
+    (document.getElementById('pxSettings') || document.body).appendChild(bar);
     const wrap = document.createElement('div');
     wrap.innerHTML = html;
     document.body.appendChild(wrap.firstElementChild);
@@ -122,8 +122,11 @@
       const b = document.querySelector('#kghx-badge .ch');
       if (b) b.textContent = cache.channel_label || '未配置模型';
       const wd = document.getElementById('kghx-wd');
-      if (wd) wd.textContent = '📁 ' + (cache.workspace_dir || '');
-    } catch (e) { /* 静默 */ }
+      if (wd) wd.textContent = (cache.workspace_dir || '');
+      document.getElementById('kghx-badge').title = cache.workspace_dir || '设置工作目录';
+    } catch (e) {
+      document.querySelector('#kghx-badge .ch').textContent = '连接失败';
+    }
   }
 
   function fill() {
@@ -166,15 +169,29 @@
   }
 
   function bind() {
-    document.getElementById('kghx-badge').onclick = async () => {
-      await refresh(); fill();
-      document.getElementById('kghx-mask').classList.add('on');
+    const mask = document.getElementById('kghx-mask');
+    const badge = document.getElementById('kghx-badge');
+    function closePanel() {
+      mask.classList.remove('on');
+      badge.focus({preventScroll:true});
+    }
+    mask.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closePanel(); }
+      if (e.key !== 'Tab') return;
+      const fields = [...mask.querySelectorAll('input,button')].filter(el => !el.disabled && el.offsetWidth);
+      const first = fields[0], last = fields.at(-1);
+      if (e.shiftKey && e.target === first) { e.preventDefault(); last.focus(); }
+      if (!e.shiftKey && e.target === last) { e.preventDefault(); first.focus(); }
     };
-    document.getElementById('k-cancel').onclick = () =>
-      document.getElementById('kghx-mask').classList.remove('on');
+    badge.onclick = async () => {
+      await refresh(); fill();
+      mask.classList.add('on');
+      document.getElementById('k-wd').focus();
+    };
+    document.getElementById('k-cancel').onclick = closePanel;
     document.getElementById('kghx-mask').onclick = (e) => {
       if (e.target.id === 'kghx-mask')
-        document.getElementById('kghx-mask').classList.remove('on');
+        closePanel();
     };
     document.querySelectorAll('input[name=k-ch]').forEach(r =>
       r.onchange = toggleCh);
@@ -203,9 +220,9 @@
       if (r.ok) {
         cache = r; status('已保存 ✓', 'ok');
         document.querySelector('#kghx-badge .ch').textContent = r.channel_label || '';
-        document.getElementById('kghx-wd').textContent = '📁 ' + (r.workspace_dir || '');
-        setTimeout(() => document.getElementById('kghx-mask')
-          .classList.remove('on'), 700);
+        document.getElementById('kghx-wd').textContent = (r.workspace_dir || '');
+        badge.title = r.workspace_dir || '设置工作目录';
+        setTimeout(closePanel, 700);
       } else status('保存失败', 'err');
     };
   }
