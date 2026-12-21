@@ -26,6 +26,10 @@ _DEFAULT: Dict[str, Any] = {
     "cloud_api_key": "",
     "local_model_dir": r"D:\ai-tts\tmp\hf_models\qwen2.5-7b",
     "local_model_label": "Qwen2.5-7B",
+    # 主题资料检索（按主题真正搜索网络资料）
+    "search_provider": "none",   # none | bocha | bing
+    "search_api_key": "",
+    "search_count": 5,
 }
 
 
@@ -74,6 +78,8 @@ def public_view() -> Dict[str, Any]:
     out = dict(cfg)
     out["cloud_api_key"] = mask_key(cfg.get("cloud_api_key"))
     out["cloud_api_key_set"] = bool(cfg.get("cloud_api_key"))
+    out["search_api_key"] = mask_key(cfg.get("search_api_key"))
+    out["search_api_key_set"] = bool(cfg.get("search_api_key"))
     out["channel_label"] = model_label()
     return out
 

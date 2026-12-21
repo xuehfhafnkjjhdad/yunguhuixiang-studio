@@ -90,6 +90,24 @@
         </div>
       </div>
 
+      <div class="k-sec">🔍 主题资料检索（做某个主题时联网搜资料）</div>
+      <div class="k-row">
+        <label>搜索源</label>
+        <select id="k-search-prov" style="width:100%;padding:8px 11px;border:1px solid #c8d6e6;border-radius:8px;font-size:13px;font-family:inherit;">
+          <option value="none">不检索（仅用模型自身知识）</option>
+          <option value="bocha">博查 Web Search（国内推荐）</option>
+          <option value="bing">Bing Web Search</option>
+        </select>
+      </div>
+      <div class="k-row" id="k-search-box" style="display:none">
+        <label>搜索 API Key</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="password" id="k-search-key" placeholder="填写搜索服务密钥（本地保存，界面打码）">
+          <button class="k-eye" id="k-search-eye" type="button" title="显示/隐藏">👁</button>
+        </div>
+        <div class="k-hint" id="k-search-key-hint">配置后，输入主题时会先联网检索该主题资料再选题写稿。</div>
+      </div>
+
       <div class="k-status" id="k-status"></div>
       <div class="k-btns">
         <button class="k-btn test" id="k-test" type="button">测试连接</button>
@@ -142,6 +160,20 @@
     const ch = cache.llm_channel === 'cloud' ? 'cloud' : 'local';
     document.querySelector(`input[name=k-ch][value=${ch}]`).checked = true;
     toggleCh();
+    const prov = cache.search_provider || 'none';
+    document.getElementById('k-search-prov').value = prov;
+    const skEl = document.getElementById('k-search-key');
+    skEl.value = cache.search_api_key_set ? (cache.search_api_key || '') : '';
+    skEl.dataset.masked = cache.search_api_key_set ? '1' : '';
+    document.getElementById('k-search-key-hint').textContent =
+      cache.search_api_key_set ? '已保存搜索密钥（显示为打码）。不改动则保持原密钥。'
+        : '配置后，输入主题时会先联网检索该主题资料再选题写稿。';
+    toggleSearch();
+  }
+  function toggleSearch() {
+    const v = document.getElementById('k-search-prov').value;
+    document.getElementById('k-search-box').style.display =
+      v === 'none' ? 'none' : '';
   }
   function toggleCh() {
     const v = document.querySelector('input[name=k-ch]:checked').value;
@@ -161,6 +193,9 @@
     };
     const k = document.getElementById('k-key');
     if (!(k.dataset.masked && k.value.includes('*'))) p.cloud_api_key = k.value;
+    p.search_provider = document.getElementById('k-search-prov').value;
+    const sk = document.getElementById('k-search-key');
+    if (!(sk.dataset.masked && sk.value.includes('*'))) p.search_api_key = sk.value;
     return p;
   }
   function status(msg, cls) {
@@ -197,6 +232,11 @@
       r.onchange = toggleCh);
     document.getElementById('k-eye').onclick = () => {
       const k = document.getElementById('k-key');
+      k.type = k.type === 'password' ? 'text' : 'password';
+    };
+    document.getElementById('k-search-prov').onchange = toggleSearch;
+    document.getElementById('k-search-eye').onclick = () => {
+      const k = document.getElementById('k-search-key');
       k.type = k.type === 'password' ? 'text' : 'password';
     };
     document.getElementById('k-test').onclick = async () => {

@@ -206,6 +206,13 @@ def _stage_topic(tid: str, intent: Dict[str, Any]) -> None:
         material = listsource.run("hn")
         _log(tid, f"   已抓取 HN 热榜，{len(material.splitlines())} 行资料")
         direction = direction or "当前科技与社会热点"
+    elif direction:
+        # 主题模式：若配置了搜索源，按主题真正检索网络资料（无配置/无 Key 自动跳过）
+        from . import websearch
+        mat = websearch.search_material(direction)
+        if mat:
+            material = mat
+            _log(tid, f"   已按主题检索网络资料，{len(mat.splitlines())} 行")
     candidates = topic.generate_candidates(direction, n=5, material=material)
     rec = topic.pick_topic(candidates)
     _log(tid, f"   生成 {len(candidates)} 个候选，推荐：《{rec.get('title')}》")

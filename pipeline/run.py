@@ -198,6 +198,16 @@ def run(direction: str = "",
                 # 热榜抓取失败不阻断流水线：降级为普通选题
                 log(f"   ⚠ 列表源 {list_source} 抓取失败（{e}），降级为普通选题")
             direction = direction or "当前科技与社会热点"
+        elif direction:
+            # 主题模式：若配置了搜索源，按主题检索网络资料（无配置自动跳过）
+            try:
+                from . import websearch
+                mat = websearch.search_material(direction)
+                if mat:
+                    material = mat
+                    log(f"   已按主题检索网络资料，{len(mat.splitlines())} 行")
+            except Exception:  # noqa: BLE001
+                pass
         sel = topic.run(direction, chat_fn=chat_fn, material=material)
         picked = sel["topic"]
         log(f"   定稿：《{picked.get('title')}》")
