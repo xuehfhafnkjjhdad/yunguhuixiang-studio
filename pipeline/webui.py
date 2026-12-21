@@ -134,12 +134,38 @@ def _thread(tid: str, fn, *args) -> None:
 # ---------------------------------------------------------------------------
 
 def parse_intent(text: str) -> Dict[str, Any]:
-    """聊天文本 → 意图 + 模式（step 分步 / auto 全自动）。"""
+    """聊天文本 → 意图 + 模式（step 分步 / auto 全自动）。
+
+    热点判定规则（修复「搜索明朝历史却抓热点」）：
+    - 只有「整句就是热点指令」才算 hot（如"搜索今日热点新闻"）；
+    - 热点词后面若跟了实质主题（如"搜索今日热点新闻，做一期播客明朝历史"），
+      一律按该主题走 topic，绝不误判成热点。
+    """
     t = (text or "").strip()
     low = t.lower()
     auto = "全自动" in t or "一键" in t or "auto" in low
     mode = "auto" if auto else "step"
-    if any(k in low for k in ("热点", "新闻", "热榜", "热搜")):
+    hot_prefix = (
+        r"^\s*(?:帮我|请)?\s*(?:搜索|搜一下|搜|看看|看|抓取|抓)?\s*"
+        r"(?:今日|今天|当前|最新)?\s*(?:的)?\s*"
+        r"(?:热点|新闻|热榜|热搜)(?:新闻|资讯)?\s*[，,。]?\s*")
+    # 1) 整句就是热点指令（尾部只允许"做一期播客/全自动出片"之类空壳）
+    m_full = re.match(hot_prefix + r"(?:做一期播客|做一期节目|做一期|出片|全自动出片|"
+                      r"全自动|节目|播客)?\s*$", t)
+    if m_full:
+        return {"intent": "hot", "mode": mode, "direction": ""}
+    # 2) 以热点词开头、但后面跟了实质主题 → 取剩余部分作为主题
+    m_pre = re.match(hot_prefix, t)
+    if m_pre and len(t) > m_pre.end():
+        rest = t[m_pre.end():].strip(" ，。：:！!的")
+        rest = re.sub(r"^(?:做一期播客|做一期节目|做一期|全自动出片|出片|全自动)"
+                      r"\s*[，,。：:]?\s*", "", rest).strip(" ，。：:！!的")
+        if rest and not re.fullmatch(r"(?:播客|节目|音频)", rest):
+            theme = re.sub(r"(?:播客|节目|音频)$", "", rest).strip(" ，。的")
+            return {"intent": "topic", "mode": mode, "direction": theme or rest}
+    # 3) 兜底：明确热点词但无主题 → hot（"新闻"需在句尾，避免主题词误伤）
+    if any(k in low for k in ("热点", "热榜", "热搜")) or re.search(
+            r"新闻(资讯)?\s*[，,。]?\s*$", low):
         return {"intent": "hot", "mode": mode, "direction": ""}
     if any(k in low for k in ("状态", "进度")):
         return {"intent": "status", "mode": "step"}
@@ -150,7 +176,7 @@ def parse_intent(text: str) -> Dict[str, Any]:
     if len(lines) >= 2:
         return {"intent": "script", "mode": "step", "script_text": t}
     theme = re.sub(
-        r"^\s*(?:帮我|请)?(?:做|制作|生成|来|录制)?(?:一?期|一个|一期)?"
+        r"^\s*(?:帮我|请)?(?:搜索|搜一下|搜)?(?:做|制作|生成|来|录制)?(?:一?期|一个|一期)?"
         r"(?:关于|聊聊|谈谈)?(?:的)?", "", t).strip(" ，。：:！!的")
     theme = re.sub(r"(?:播客|节目|音频)$", "", theme).strip(" ，。的")
     return {"intent": "topic", "mode": mode,
