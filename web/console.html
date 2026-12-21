@@ -89,40 +89,14 @@ textarea.ta{resize:vertical;line-height:1.7}
 .empty{color:var(--ink-400);font-size:12px;text-align:center;padding:22px 8px;line-height:1.7}
 .footer-note{text-align:center;font-size:11px;color:var(--ink-400);padding:18px 0 0}
 </style>
+<link rel="stylesheet" href="/assets/pixel.css?v=20261220a">
+<link rel="stylesheet" href="/assets/workbenches.css?v=20261220a">
+<link rel="icon" href="/assets/favicon.svg">
 </head>
-<body>
-<script>
-/* 云谷回响 · 统一导航条（自注入，跨端口，静态刷新即生效） */
-(function(){
-  if(window.__ygNavDone)return;window.__ygNavDone=1;
-  var H=38;
-  var css='.yg-nav{position:fixed;top:0;left:0;right:0;height:'+H+'px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;background:linear-gradient(135deg,#0f2c4d,#1a4a7a);color:#fff;font-family:"Microsoft YaHei",sans-serif;box-shadow:0 2px 12px rgba(15,44,77,.35);z-index:9999;flex-wrap:nowrap;overflow-x:auto}'
-    +'.yg-nav a{color:#cfe0f0;text-decoration:none;font-size:12.5px;padding:6px 12px;border-radius:7px;white-space:nowrap}'
-    +'.yg-nav a:hover{background:rgba(255,255,255,.14);color:#fff}'
-    +'.yg-nav a.cur{background:linear-gradient(135deg,#ffd98a,#d9a441);color:#0f2c4d;font-weight:700}'
-    +'.yg-nav .yg-brand{color:#ffd98a;font-weight:700;letter-spacing:2px;margin-right:10px;font-size:13px;white-space:nowrap}'
-    +'.yg-nav .yg-sep{flex:1;min-width:8px}'
-    +'.yg-nav .yg-tip{color:#9fc0e0;font-size:11px;white-space:nowrap}';
-  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-  var port=location.port,path=location.pathname,cur='';
-  if(port==='7862'){cur=(path==='/console')?'console':'chat';}
-  else if(path==='/portal')cur='portal';
-  else if(path==='/longform'||path==='/timeline'||path==='/sfxbench')cur='longform';
-  else cur='voice';
-  var items=[['portal','门户','/portal'],['console','主控台','/console'],['voice','语音合成','/'],['longform','长篇工作台','/longform'],['chat','对话控制台','/chat']];
-  var nav=document.createElement('div');nav.className='yg-nav';
-  nav.innerHTML='<span class="yg-brand">◈ 云谷回响</span>'+items.map(function(it){return '<a href="'+it[2]+'"'+(it[0]===cur?' class="cur"':'')+'>'+it[1]+'</a>';}).join('')+'<span class="yg-sep"></span><span class="yg-tip">一个人，一座声音工厂</span>';
-  document.body.insertBefore(nav,document.body.firstChild);
-  var pb=parseFloat(getComputedStyle(document.body).paddingTop)||0;
-  document.body.style.paddingTop=(pb+H)+'px';
-  ['header','.lf-head','.tl-topbar','.sb-top'].forEach(function(sel){
-    var el=document.querySelector(sel);
-    if(el&&getComputedStyle(el).position==='sticky')el.style.top=H+'px';
-  });
-})();
-</script>
+<body class="radio-console">
+<script src="/assets/station.js?v=20261220a"></script>
 <div class="appbar">
-  <div class="brand"><div class="mark">云</div><h1>云谷回响</h1><small>一个人，一座声音工厂</small></div>
+  <div class="brand"><div class="mark"><img src="/assets/mascot.png?v=1" alt="听页"></div><h1>云谷回响</h1><small>流水线主控台</small></div>
   <nav class="appnav">
     <a href="/console" class="cur">主控台</a>
     <a href="/chat">对话控制台</a>
@@ -130,7 +104,7 @@ textarea.ta{resize:vertical;line-height:1.7}
     <a href="/longform">长篇工作台</a>
   </nav>
   <span class="spacer"></span>
-  <span class="pill"><span class="led"></span>流水线就绪</span>
+  <span class="pill" id="pipeState" role="status">等待提交</span>
 </div>
 
 <div class="wrap">
@@ -139,20 +113,20 @@ textarea.ta{resize:vertical;line-height:1.7}
       <div class="card">
         <div class="card-h"><span class="no gold">▶</span><h3>创作起点</h3><span class="en">INPUT</span></div>
         <div class="card-b">
-          <div style="margin-bottom:14px"><label class="fl">运行模式</label>
+          <div style="margin-bottom:14px"><label class="fl">选题与写稿模式</label>
             <div class="seg" id="modeSeg"><button class="on" data-mode="step">分步审核</button><button data-mode="auto">全自动出片</button></div>
-            <p class="note">分步：选题 / 台本两步等你确认；全自动：免审核一路跑到底。</p>
+            <p class="note">分步模式会等待选题和台本确认。全自动会在指令开头加上「全自动出片」。</p>
           </div>
           <div style="margin-bottom:14px"><label class="fl">主题 / 指令</label>
             <textarea class="ta" id="topic" rows="5" placeholder="输入一个方向，例如：AI 会不会取代主播？&#10;也可粘贴台本（每行「名字：台词」）直接出片">搜索今日热点新闻，做一期播客</textarea>
           </div>
           <div style="margin-bottom:14px"><label class="fl">快捷指令</label>
             <div class="chips" id="chips">
-              <span class="chip" data-t="搜索今日热点新闻">🔥 热点选题</span>
-              <span class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">🎙 给个话题</span>
-              <span class="chip gold" data-t="全自动出片：搜索今日热点新闻">⚡ 全自动出片</span>
-              <span class="chip" data-t="质检最新一期">✅ 质检最新一期</span>
-              <span class="chip" data-t="任务状态">📊 任务状态</span>
+              <button type="button" class="chip" data-t="搜索今日热点新闻">热点选题</button>
+              <button type="button" class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">给个话题</button>
+              <button type="button" class="chip gold" data-t="全自动出片：搜索今日热点新闻">全自动出片</button>
+              <button type="button" class="chip" data-t="质检最新一期">质检最新一期</button>
+              <button type="button" class="chip" data-t="任务状态">任务状态</button>
             </div>
           </div>
           <button class="btn gold block" id="runBtn">▶　交给云谷回响</button>
@@ -179,7 +153,7 @@ textarea.ta{resize:vertical;line-height:1.7}
     <div class="col">
       <div class="card">
         <div class="card-h"><span class="no">▸</span><h3>实时日志</h3><span class="en">LIVE LOG</span></div>
-        <div class="card-b"><div class="log" id="log"><div><span class="t">[READY]</span> 流水线就绪，等待任务…</div></div></div>
+        <div class="card-b"><div class="log" id="log"><div><span class="t">[IDLE]</span> 等待提交任务…</div></div></div>
       </div>
       <div class="result">
         <div class="rt">PREVIEW · 最新成片</div>
@@ -189,23 +163,65 @@ textarea.ta{resize:vertical;line-height:1.7}
       </div>
     </div>
   </div>
-  <div class="footer-note">主控台把「选题 → 写稿 → 配音 → 导出 → 质检」可视化；金色节点 = 需要你拍板的审核点。后端 /api/chat、/api/task/{tid}（7862）。</div>
+  <div class="footer-note">金色节点需要你确认。粘贴已有台本时，每行用「名字：台词」标明说话人。</div>
 </div>
 
 <script>
-const API = '';  // 同源：7862 服务本身提供本页与 API
+const API = '';  // 流水线由当前服务同源转发
 const logEl = document.getElementById('log');
 const runBtn = document.getElementById('runBtn');
 const runBadge = document.getElementById('runBadge');
-let mode = 'step', polling = null;
+const topic = document.getElementById('topic');
+const modes = document.querySelectorAll('#modeSeg button');
+const autoPrefix = '全自动出片：';
+// /api/chat accepts only text. Show the command as sent, including the mode keyword.
+function syncMode() {
+  const command = topic.value.trim().replace(/^全自动出片：/,'');
+  const manual = !/热点|新闻|热榜|热搜/.test(command) && (/状态|进度|质检|检查|回听/.test(command)
+    || command.split('\n').filter(line => /^\s*[^：:\n]{1,20}\s*[：:]/.test(line)).length >= 2);
+  const auto = !manual && /全自动|一键|auto/i.test(topic.value);
+  modes.forEach(button => {
+    button.disabled = manual && button.dataset.mode === 'auto';
+    button.title = button.disabled ? '状态、质检和粘贴台本按原指令执行' : '';
+    const on = auto === (button.dataset.mode === 'auto');
+    button.classList.toggle('on',on);
+    button.setAttribute('aria-pressed',String(on));
+  });
+}
+modes.forEach(button => {
+  button.onclick = () => {
+    if (button.dataset.mode === 'auto') {
+      if (!/全自动|一键|auto/i.test(topic.value)) topic.value = autoPrefix + topic.value;
+    } else {
+      if (topic.value.startsWith(autoPrefix)) topic.value = topic.value.slice(autoPrefix.length);
+      if (/全自动|一键|auto/i.test(topic.value)) {
+        log('请先移除指令中的「全自动」「一键」或 auto，再切换为分步审核。','err');
+        topic.focus();
+      }
+    }
+    syncMode();
+  };
+});
+topic.addEventListener('input',syncMode);
+syncMode();
+document.querySelectorAll('#chips .chip').forEach(c=>{
+  c.onclick=()=>{ topic.value=c.dataset.t; syncMode(); };
+});
+new MutationObserver(() => {
+  document.getElementById('pipeState').textContent = runBadge.textContent;
+}).observe(runBadge,{childList:true});
 
-function setMode(m){ mode = m; }
-document.getElementById('modeSeg').querySelectorAll('button').forEach(b=>{
-  b.onclick=()=>{ document.getElementById('modeSeg').querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); mode=b.dataset.mode; };
-});
-document.getElementById('chips').querySelectorAll('.chip').forEach(c=>{
-  c.onclick=()=>{ document.getElementById('topic').value=c.dataset.t; };
-});
+function taskError(message) {
+  runBtn.disabled = false;
+  runBadge.className = 'badge';
+  runBadge.textContent = '失败';
+  for (const stage of document.querySelectorAll('.stage.run')) {
+    stage.classList.remove('run');
+    stage.querySelector('.badge').textContent = '失败';
+    stage.querySelector('.badge').className = 'badge';
+  }
+  log(message,'err');
+}
 
 function log(line, cls){
   const d=document.createElement('div');
@@ -214,21 +230,25 @@ function log(line, cls){
   const s=document.createElement('span'); if(cls) s.className=cls; s.textContent=line;
   d.appendChild(s); logEl.appendChild(d); logEl.scrollTop=logEl.scrollHeight;
 }
-function setStage(n, state){
+function setStage(n, state='run'){
   document.querySelectorAll('.stage').forEach(el=>{
     const i=+el.dataset.s;
-    if(i<n){ el.classList.remove('run','review'); el.classList.add('done'); el.querySelector('.badge').className='badge done'; el.querySelector('.badge').textContent='完成'; el.querySelector('.dot').textContent='✓'; }
-    else if(i===n){ el.classList.remove('done'); el.classList.add(state||'run'); const b=el.querySelector('.badge'); b.className='badge '+(state||'run'); b.textContent= state==='review'?'待审核':'进行中'; }
-    else { el.classList.remove('done','run','review'); el.querySelector('.badge').className='badge wait'; el.querySelector('.badge').textContent='待机'; }
+    const kind = i<n ? 'done' : i===n ? state : 'wait';
+    el.classList.remove('done','run','review');
+    if(kind!=='wait') el.classList.add(kind);
+    const badge=el.querySelector('.badge');
+    badge.className='badge '+kind;
+    badge.textContent={done:'完成',review:'待审核',run:'进行中',wait:'待机'}[kind];
+    el.querySelector('.dot').textContent=kind==='done'?'✓':'①②③④⑤⑥'[i-1];
   });
 }
 function renderPaused(tid, stage, pend){
-  const s2=document.querySelector('.stage[data-s="2"] .body');
-  const s3=document.querySelector('.stage[data-s="3"] .body');
+  const picks=document.querySelector('.stage[data-s="1"] .body');
+  const writing=document.querySelector('.stage[data-s="2"] .body');
   if(stage==='topic_pick'){
-    setStage(2,'review');
+    setStage(1,'review');
     log('选题完成，等待你挑一个','g');
-    let box=s2.querySelector('.picks'); if(!box){ box=document.createElement('div'); box.className='picks'; s2.appendChild(box); }
+    let box=picks.querySelector('.picks'); if(!box){ box=document.createElement('div'); box.className='picks'; picks.appendChild(box); }
     box.innerHTML='';
     (pend.candidates||[]).forEach((c,i)=>{
       const b=document.createElement('button'); b.className='pick'+(c.title===pend.recommended_title?' rec':'');
@@ -237,64 +257,112 @@ function renderPaused(tid, stage, pend){
       b.onclick=()=>act(tid,'/pick',{pick:i+1}); box.appendChild(b);
     });
   } else if(stage==='script_review'){
-    setStage(2,'done'); setStage(3,'review');
+    setStage(2,'review');
     const sc=pend.script||{};
     log('台本《'+(sc.title||'')+'》已生成，'+(sc.lines||[]).length+' 行，等待审核','g');
-    let pre=s3.querySelector('.script'); if(!pre){ pre=document.createElement('div'); pre.className='script'; s3.insertBefore(pre,s3.querySelector('.bar')); }
+    let pre=writing.querySelector('.script'); if(!pre){ pre=document.createElement('div'); pre.className='script'; writing.appendChild(pre); }
     pre.textContent=sc.text||'';
-    let box=s3.querySelector('.review-actions'); if(!box){ box=document.createElement('div'); box.className='review-actions'; s3.appendChild(box); }
+    let box=writing.querySelector('.review-actions'); if(!box){ box=document.createElement('div'); box.className='review-actions'; writing.appendChild(box); }
     box.innerHTML='';
     const ok=document.createElement('button'); ok.className='btn gold'; ok.textContent='✓ 确认，开始配音'; ok.onclick=()=>act(tid,'/review',{ok:true});
     const fb=document.createElement('button'); fb.className='btn'; fb.textContent='✏ 给修改意见';
-    fb.onclick=()=>{ const note=prompt('输入修改意见（例如：开场太长 / 多举生活例子）：'); if(note&&note.trim()) act(tid,'/review',{feedback:note.trim()}); };
+    fb.onclick=()=>{
+      const note=document.createElement('textarea');
+      note.className='ta';
+      note.placeholder='输入修改意见';
+      note.setAttribute('aria-label','修改意见');
+      const submit=document.createElement('button'); submit.className='btn gold'; submit.textContent='提交意见';
+      submit.onclick=()=>{ if(note.value.trim()) act(tid,'/review',{feedback:note.value.trim()}); };
+      const back=document.createElement('button'); back.className='btn'; back.textContent='取消';
+      back.onclick=()=>{ box.replaceChildren(ok,fb); fb.focus(); };
+      box.replaceChildren(note,submit,back);
+      note.focus();
+    };
     box.appendChild(ok); box.appendChild(fb);
   }
 }
 function doneMsg(r){
-  setStage(6,'done'); runBadge.className='badge done'; runBadge.textContent='✓ 完成';
+  runBadge.className='badge done'; runBadge.textContent='✓ 完成';
+  if(!r.export){
+    setStage(0);
+    if(r.status_list) log(r.text || '还没有任务','ok');
+    else if(r.skipped) log('质检跳过：'+(r.reason||''),'g');
+    else if(r.lines_total!=null) log('质检 '+r.lines_ok+'/'+r.lines_total+' 行正常','ok');
+    else log(r.reason||'任务结束，未返回成片信息','g');
+    return;
+  }
+  setStage(7,'done');
   log('完成！','ok');
   const ex=r.export||{};
   document.getElementById('resultTitle').textContent='台本《'+(r.title||'云谷回响')+'》';
   const m=document.getElementById('resultMeta'); m.hidden=false;
-  m.innerHTML='<span>文件 <b>'+(ex.file||'—')+'</b></span><span>时长 <b>'+((ex.duration||0).toFixed(1))+'s</b></span><span>码率 <b>'+(ex.kbps||'—')+'k</b></span>';
-  if(r.verify) log('质检 '+(r.verify.lines_ok||0)+'/'+(r.verify.lines_total||0)+' 行正常','ok');
+  document.querySelector('.result .empty').hidden=true;
+  m.replaceChildren();
+  for(const [key,value] of [['文件',ex.file||'—'],['时长',(ex.duration||0).toFixed(1)+'s'],['码率',(ex.kbps||'—')+'k']]){
+    const label=document.createElement('span'), content=document.createElement('b');
+    content.textContent=value;
+    label.append(key+' ',content);
+    m.appendChild(label);
+  }
+  if(r.verify?.skipped) {
+    document.querySelector('.stage[data-s="5"] .badge').textContent='跳过';
+    log('质检跳过：'+(r.verify.reason||''),'g');
+  } else if(r.verify) log('质检 '+(r.verify.lines_ok||0)+'/'+(r.verify.lines_total||0)+' 行正常','ok');
 }
-function poll(tid){
-  clearInterval(polling);
-  polling=setInterval(async()=>{
-    try{
-      const r=await(await fetch(API+'/api/task/'+tid)).json();
-      if(r.log&&r.log.length) log(r.log[r.log.length-1]);
-      if(r.status==='paused'){ clearInterval(polling); runBtn.disabled=false; renderPaused(tid,r.stage,r.pending); }
-      else if(r.status!=='running'){
-        clearInterval(polling); runBtn.disabled=false;
-        if(r.status==='done') doneMsg(r.result||{});
-        else { log('失败：'+((r.result||{}).error||'未知错误'),'err'); runBadge.className='badge'; runBadge.textContent='失败'; }
-      }
-    }catch(e){ clearInterval(polling); runBtn.disabled=false; log('轮询失败：'+e,'err'); }
-  },1200);
+async function poll(tid){
+  try{
+    const r=await(await fetch(API+'/api/task/'+tid)).json();
+    if(!r.ok && r.error) { taskError(r.error); return; }
+    if(r.log?.length) log(r.log[r.log.length-1]);
+    if(r.status==='running'){
+      const stage = {topic:1,write:2,render:3,export:4,verify:5}[r.stage];
+      if(stage) setStage(stage);
+      setTimeout(()=>poll(tid),1200);
+      return;
+    }
+    runBtn.disabled=false;
+    if(r.status==='paused'){
+      runBadge.className='badge review';
+      runBadge.textContent='待审核';
+      renderPaused(tid,r.stage,r.pending||{});
+    } else if(r.status==='done') doneMsg(r.result||{});
+    else taskError('失败：'+(r.result?.error||'未知错误'));
+  }catch(e){ taskError('轮询失败，请检查流水线服务'); }
 }
 async function act(tid,path,body){
-  log('已提交：'+(body.ok?'确认':body.pick?('选题 '+body.pick):'反馈'));
-  const r=await(await fetch(API+'/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
-  if(!r.ok){ log('操作失败：'+(r.error||''),'err'); return; }
-  runBtn.disabled=true; runBadge.className='badge run'; runBadge.textContent='● 运行中';
+  if(runBtn.disabled) return;
+  const controls=document.querySelectorAll('.picks button,.review-actions button,.review-actions textarea');
+  runBtn.disabled=true;
+  controls.forEach(el=>el.disabled=true);
+  try{
+    const r=await(await fetch(API+'/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(!r.ok) throw new Error(r.error||'操作失败');
+  }catch(e){
+    runBtn.disabled=false;
+    controls.forEach(el=>el.disabled=false);
+    log('提交失败：'+e.message,'err');
+    return;
+  }
+  log(body.ok?'已确认台本':body.pick?'已选择话题 '+body.pick:'已提交修改意见');
+  document.querySelectorAll('.picks,.review-actions').forEach(el=>el.remove());
+  runBadge.className='badge run'; runBadge.textContent='● 运行中';
   poll(tid);
 }
 async function go(text){
-  text=(text||document.getElementById('topic').value).trim(); if(!text)return;
+  text=(text||document.getElementById('topic').value).trim(); if(!text || text===autoPrefix || runBtn.disabled)return;
   log('▶ '+text);
   runBtn.disabled=true; runBadge.className='badge run'; runBadge.textContent='● 启动中';
-  setStage(1,'run');
   try{
     const r=await(await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
-    if(!r.ok){ log('启动失败：'+(r.error||''),'err'); runBtn.disabled=false; return; }
+    if(!r.ok){ taskError('启动失败：'+(r.error||'请求失败')); return; }
+    document.querySelectorAll('.picks,.review-actions,.stage .script').forEach(el=>el.remove());
+    setStage(0);
     log('任务已创建 '+r.task_id,'g'); poll(r.task_id);
-  }catch(e){ log('连接失败：'+e+'（请确认 7862 服务已启动）','err'); runBtn.disabled=false; }
+  }catch(e){ taskError('连接失败，请检查流水线服务'); }
 }
 runBtn.onclick=()=>go();
-document.getElementById('topic').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();} });
+document.getElementById('topic').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go();} });
 </script>
-<script src="/assets/product-bar.js"></script>
+<script src="/assets/product-bar.js?v=20261220a"></script>
 </body>
 </html>

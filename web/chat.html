@@ -66,44 +66,18 @@ header a:hover{background:rgba(255,255,255,.1)}
 #send{border:0;background:linear-gradient(135deg,var(--navy-700),var(--navy-500));color:#fff;border-radius:10px;padding:0 24px;font-size:14px;letter-spacing:2px;font-weight:600;cursor:pointer}
 #send:disabled{opacity:.5;cursor:not-allowed}
 </style>
+<link rel="stylesheet" href="/assets/pixel.css?v=20261220a">
+<link rel="stylesheet" href="/assets/workbenches.css?v=20261220a">
+<link rel="icon" href="/assets/favicon.svg">
 </head>
-<body>
-<script>
-/* 云谷回响 · 统一导航条（自注入，跨端口，静态刷新即生效） */
-(function(){
-  if(window.__ygNavDone)return;window.__ygNavDone=1;
-  var H=38;
-  var css='.yg-nav{position:fixed;top:0;left:0;right:0;height:'+H+'px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 14px;background:linear-gradient(135deg,#0f2c4d,#1a4a7a);color:#fff;font-family:"Microsoft YaHei",sans-serif;box-shadow:0 2px 12px rgba(15,44,77,.35);z-index:9999;flex-wrap:nowrap;overflow-x:auto}'
-    +'.yg-nav a{color:#cfe0f0;text-decoration:none;font-size:12.5px;padding:6px 12px;border-radius:7px;white-space:nowrap}'
-    +'.yg-nav a:hover{background:rgba(255,255,255,.14);color:#fff}'
-    +'.yg-nav a.cur{background:linear-gradient(135deg,#ffd98a,#d9a441);color:#0f2c4d;font-weight:700}'
-    +'.yg-nav .yg-brand{color:#ffd98a;font-weight:700;letter-spacing:2px;margin-right:10px;font-size:13px;white-space:nowrap}'
-    +'.yg-nav .yg-sep{flex:1;min-width:8px}'
-    +'.yg-nav .yg-tip{color:#9fc0e0;font-size:11px;white-space:nowrap}';
-  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-  var port=location.port,path=location.pathname,cur='';
-  if(port==='7862'){cur=(path==='/console')?'console':'chat';}
-  else if(path==='/portal')cur='portal';
-  else if(path==='/longform'||path==='/timeline'||path==='/sfxbench')cur='longform';
-  else cur='voice';
-  var items=[['portal','门户','/portal'],['console','主控台','/console'],['voice','语音合成','/'],['longform','长篇工作台','/longform'],['chat','对话控制台','/chat']];
-  var nav=document.createElement('div');nav.className='yg-nav';
-  nav.innerHTML='<span class="yg-brand">◈ 云谷回响</span>'+items.map(function(it){return '<a href="'+it[2]+'"'+(it[0]===cur?' class="cur"':'')+'>'+it[1]+'</a>';}).join('')+'<span class="yg-sep"></span><span class="yg-tip">一个人，一座声音工厂</span>';
-  document.body.insertBefore(nav,document.body.firstChild);
-  var pb=parseFloat(getComputedStyle(document.body).paddingTop)||0;
-  document.body.style.paddingTop=(pb+H)+'px';
-  ['header','.lf-head','.tl-topbar','.sb-top'].forEach(function(sel){
-    var el=document.querySelector(sel);
-    if(el&&getComputedStyle(el).position==='sticky')el.style.top=H+'px';
-  });
-})();
-</script>
+<body class="radio-chat">
+<script src="/assets/station.js?v=20261220a"></script>
 <div class="app">
   <header>
-    <div class="m">云</div>
-    <div><h1>云谷回响</h1><p>给个主题，我一步步出片 · 每一步你说了算</p></div>
+    <div class="m"><img src="/assets/mascot.png?v=1" alt="听页"></div>
+    <div><h1>云谷回响</h1><p>从选题到出片，随时查看进度</p></div>
     <span class="spacer"></span>
-    <span class="st"><span class="led"></span>就绪</span>
+    <span class="st"><span class="led"></span>待命</span>
     <a href="/console" title="切换到可视化主控台">主控台</a>
     <a href="/" title="语音合成工作台">语音合成</a>
   </header>
@@ -117,20 +91,19 @@ header a:hover{background:rgba(255,255,255,.1)}
   </div>
   <div id="chat"></div>
   <div id="chips">
-    <span class="chip" data-t="搜索今日热点新闻">🔥 热点选题</span>
-    <span class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">🎙 给个话题</span>
-    <span class="chip gold" data-t="全自动出片：搜索今日热点新闻">⚡ 全自动出片</span>
-    <span class="chip" data-t="质检最新一期">✅ 质检最新一期</span>
-    <span class="chip" data-t="任务状态">📊 任务状态</span>
+    <button type="button" class="chip" data-t="搜索今日热点新闻">热点选题</button>
+    <button type="button" class="chip" data-t="做一期关于 AI 播客机遇与挑战的播客">给个话题</button>
+    <button type="button" class="chip gold" data-t="全自动出片：搜索今日热点新闻">全自动出片</button>
+    <button type="button" class="chip" data-t="质检最新一期">质检最新一期</button>
+    <button type="button" class="chip" data-t="任务状态">任务状态</button>
   </div>
   <div id="inputbar">
-    <textarea id="inp" placeholder="输入主题 / 粘贴台本（每行「名字：台词」）/ 话题前加「全自动」免审核…"></textarea>
+    <textarea id="inp" placeholder="输入选题或粘贴台本…"></textarea>
     <button id="send">发送</button>
   </div>
 </div>
 <script>
 const chat=document.getElementById('chat'),inp=document.getElementById('inp'),send=document.getElementById('send');
-let polling=null;
 function scrollEnd(){chat.scrollTop=chat.scrollHeight}
 function add(cls,text,who){
   const d=document.createElement('div');d.className='msg '+cls;
@@ -169,21 +142,30 @@ function updateProgress(stage,status,st){
 }
 const stLed=document.querySelector('header .st');
 
-function poll(tid,el){
-  clearInterval(polling);
-  polling=setInterval(async()=>{
-    try{
-      const r=await(await fetch('/api/task/'+tid)).json();
-      updateProgress(r.stage,r.status,stLed);
-      if(r.log&&r.log.length) el.textContent=r.log.slice(-5).join('\n');
-      scrollEnd();
-      if(r.status==='paused'){clearInterval(polling);send.disabled=false;renderPaused(tid,r.stage,r.pending);}
-      else if(r.status!=='running'){
-        clearInterval(polling);send.disabled=false;
-        if(r.status==='done')finishMsg(r.result||{});else add('bot err','❌ 失败：'+((r.result||{}).error||'未知错误'),'云谷回响');
-      }
-    }catch(e){clearInterval(polling);send.disabled=false;add('bot err','❌ 轮询失败：'+e,'云谷回响');}
-  },1200);
+async function poll(tid,el){
+  try{
+    const r=await(await fetch('/api/task/'+tid)).json();
+    if(!r.ok&&r.error) throw new Error(r.error);
+    const query=['verify','status'].includes(r.intent?.intent);
+    updateProgress(query?null:r.stage,r.status,stLed);
+    if(query) stLed.textContent=r.status==='done'?'查询完成':'查询中';
+    if(r.log?.length) el.textContent=r.log.slice(-5).join('\n');
+    else if(r.status!=='running') el.remove();
+    scrollEnd();
+    if(r.status==='running'){
+      setTimeout(()=>poll(tid,el),1200);
+      return;
+    }
+    send.disabled=false;
+    if(r.status==='paused') renderPaused(tid,r.stage,r.pending);
+    else if(r.status==='done') finishMsg(r.result||{});
+    else throw new Error(r.result?.error||'未知错误');
+  }catch(e){
+    send.disabled=false;
+    stLed.textContent='失败';
+    el.remove();
+    add('bot err','请求失败：'+e.message,'云谷回响');
+  }
 }
 function finishMsg(res){
   let txt='✅ 完成！台本《'+(res.title||'')+'》';
@@ -191,6 +173,8 @@ function finishMsg(res){
   if(res.verify&&res.verify.ok) txt+='\n质检 '+res.verify.lines_ok+'/'+res.verify.lines_total+' 行正常，疑似问题 '+res.verify.lines_weak+' 行';
   if(res.verify&&res.verify.skipped) txt+='\n质检跳过：'+(res.verify.reason||'');
   if(res.status_list) txt='📊 最近任务：\n'+res.text;
+  if(res.lines_total!=null) txt='质检 '+res.lines_ok+'/'+res.lines_total+' 行正常，疑似问题 '+(res.lines_weak||0)+' 行';
+  if(res.skipped) txt='质检跳过：'+(res.reason||'');
   if(res.rep) txt='✅ 质检 '+res.rep.lines_ok+'/'+res.rep.lines_total+' 行正常，疑似问题 '+res.rep.lines_weak+' 行';
   add('bot ok',txt,'云谷回响');
 }
@@ -222,29 +206,39 @@ function renderPaused(tid,stage,pend){
   }
 }
 async function act(tid,path,body,box){
-  box.querySelectorAll('button,textarea').forEach(x=>x.disabled=true);
-  const r=await(await fetch('/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
-  if(!r.ok){add('bot err','❌ '+(r.error||'操作失败'),'云谷回响');return;}
+  if(send.disabled) return;
+  send.disabled=true;
+  const controls=box.querySelectorAll('button,textarea');
+  controls.forEach(x=>x.disabled=true);
+  try{
+    const r=await(await fetch('/api/task/'+tid+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(!r.ok) throw new Error(r.error||'操作失败');
+  }catch(e){
+    controls.forEach(x=>x.disabled=false);
+    send.disabled=false;
+    add('bot err','提交失败：'+e.message,'云谷回响');
+    return;
+  }
   if(body.feedback)add('user','✏️ 修改意见：'+body.feedback);
   const el=add('bot','继续处理中…','云谷回响');poll(tid,el);
 }
 async function go(text){
-  text=(text||inp.value).trim();if(!text)return;
+  text=(text||inp.value).trim();if(!text||send.disabled)return;
   add('user',text,'你');inp.value='';send.disabled=true;
   updateProgress(null,'running',stLed);
   const el=add('bot','思考中…','云谷回响');
   try{
     const r=await(await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
-    if(!r.ok){add('bot err','❌ '+(r.error||'请求失败'),'云谷回响');send.disabled=false;return;}
+    if(!r.ok){el.classList.add('err');el.textContent=r.error||'请求失败';stLed.textContent='失败';send.disabled=false;return;}
     if(r.mode==='auto')add('bot','⚡ 全自动模式启动','云谷回响');
     poll(r.task_id,el);
-  }catch(e){add('bot err','❌ 连接失败：'+e+'（请确认 7862 服务已启动）','云谷回响');send.disabled=false;}
+  }catch(e){el.classList.add('err');el.textContent='连接失败，请检查流水线服务';stLed.textContent='失败';send.disabled=false;}
 }
 send.onclick=()=>go();
-inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go();}});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();go();}});
 document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>go(c.dataset.t));
-add('bot','你好！我是云谷回响控制台。\n给个主题 → 我出候选给你挑 → 写稿给你审 → 确认后配音出片。\n想跳过审核点「⚡ 全自动出片」，也可以粘贴台本（每行「名字：台词」）直接出片。','云谷回响');
+add('bot','你好！我是云谷回响控制台。\n给个主题 → 我出候选给你挑 → 写稿给你审 → 确认后配音出片。\n想跳过审核点「全自动出片」，也可以粘贴台本（每行「名字：台词」）直接出片。','云谷回响');
 </script>
-<script src="/assets/product-bar.js"></script>
+<script src="/assets/product-bar.js?v=20261220a"></script>
 </body>
 </html>
