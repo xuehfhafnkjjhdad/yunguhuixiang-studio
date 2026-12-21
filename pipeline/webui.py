@@ -160,13 +160,22 @@ def parse_intent(text: str) -> Dict[str, Any]:
         rest = t[m_pre.end():].strip(" ，。：:！!的")
         rest = re.sub(r"^(?:做一期播客|做一期节目|做一期|全自动出片|出片|全自动)"
                       r"\s*[，,。：:]?\s*", "", rest).strip(" ，。：:！!的")
-        if rest and not re.fullmatch(r"(?:播客|节目|音频)", rest):
+        # rest 若只是无实质内容的词（选题/话题/新闻…），视作纯热点指令
+        if rest and not re.fullmatch(r"(?:播客|节目|音频|选题|话题|新闻|资讯)", rest):
             theme = re.sub(r"(?:播客|节目|音频)$", "", rest).strip(" ，。的")
             return {"intent": "topic", "mode": mode, "direction": theme or rest}
-    # 3) 兜底：明确热点词但无主题 → hot（"新闻"需在句尾，避免主题词误伤）
-    if any(k in low for k in ("热点", "热榜", "热搜")) or re.search(
-            r"新闻(资讯)?\s*[，,。]?\s*$", low):
-        return {"intent": "hot", "mode": mode, "direction": ""}
+    # 3) 兜底：热点词只有在「不带实质主题」时才算热点
+    #    （修复"搜索明朝历史热点话题"被误判——含"热点"但主体是明朝历史）
+    hot_words = ("热点", "热榜", "热搜", "新闻")
+    has_hot = any(w in low for w in hot_words)
+    if has_hot:
+        core = re.sub(
+            r"搜索|搜一下|搜|看看|看|抓取|抓|今日|今天|当前|最新|热点话题|热点|热榜|"
+            r"热搜|新闻|资讯|话题|选题|做一期|播客|节目|全自动|出片|帮我|请|的"
+            r"|[，,。：:！!\s]", "", low)
+        if len(core) <= 3:
+            return {"intent": "hot", "mode": mode, "direction": ""}
+        # 有实质主题 → 落到下面的 topic 分支，主题会剥掉热点/话题等尾巴
     if any(k in low for k in ("状态", "进度")):
         return {"intent": "status", "mode": "step"}
     if any(k in low for k in ("质检", "检查", "回听")):
@@ -178,7 +187,7 @@ def parse_intent(text: str) -> Dict[str, Any]:
     theme = re.sub(
         r"^\s*(?:帮我|请)?(?:搜索|搜一下|搜)?(?:做|制作|生成|来|录制)?(?:一?期|一个|一期)?"
         r"(?:关于|聊聊|谈谈)?(?:的)?", "", t).strip(" ，。：:！!的")
-    theme = re.sub(r"(?:播客|节目|音频)$", "", theme).strip(" ，。的")
+    theme = re.sub(r"(?:播客|节目|音频|热点话题|热点|话题)$", "", theme).strip(" ，。的")
     return {"intent": "topic", "mode": mode,
             "direction": theme or "AI 与生活"}
 
