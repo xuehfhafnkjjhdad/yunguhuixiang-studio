@@ -79,7 +79,8 @@ def _prompt(topic: Dict[str, Any], hosts: List[Dict[str, Any]],
         f"主持人：{persona}。\n\n"
         "硬性格式要求：\n"
         f"1. 只输出台本正文，每行固定「名字：台词」格式，名字只能用：{names}。\n"
-        f"2. 每句台词不超过 {_MAX_LINE_CHARS} 字，一句一行，不要编号、不要小标题。\n"
+        f"2. 每句台词 40~{_MAX_LINE_CHARS} 字（务必写充实、把话说完整，"
+        "不要用「对」「是啊」这种极短句子凑行数），一句一行，不要编号、不要小标题。\n"
         "3. 口语化要求（很重要）：\n"
         "   - 短句为主，句子结构松散，多用连接词（就是、其实、然后、对吧）；\n"
         "   - 允许自然重复和自我修正（「我觉得——或者说——」），像真人聊天；\n"
@@ -108,27 +109,46 @@ def write_script(topic: Dict[str, Any],
     fn = chat_fn or llm.chat
     names = [h["name"] for h in hosts]
     max_lines = max(_MIN_LINES, minutes * _MIN_MINUTES_LINES)
+    target_chars = minutes * 220        # 目标总字数（每分钟约 220 字）
     prompt = _prompt(topic, hosts, minutes)
-    prompt += f"7. 全文 {max_lines}~{max_lines + 10} 行，总字数约 {minutes * 260} 字。\n"
+    prompt += (f"7. 必须写满**至少 {max_lines} 行**（多写不限），"
+               f"总字数**不少于 {target_chars} 字**；行数或字数不足视为不合格。\n")
     if brief:
         prompt += "\n" + brief + "\n"
     if feedback:
         prompt += f"\n用户对上一版台本的修改意见（必须落实）：{feedback}\n"
 
-    text = fn([{"role": "user", "content": prompt}],
-              temperature=0.85, max_tokens=4096)
-    v = validate_script(_strip_fence(text), names)
+    text = _strip_fence(fn([{"role": "user", "content": prompt}],
+                           temperature=0.85, max_tokens=4096))
+    v = validate_script(text, names)
     if not v["ok"]:
         retry_prompt = (prompt
                         + "\n你上一次的输出存在问题："
                         + "；".join(v["issues"][:5])
                         + "\n请严格按格式重写一遍。\n")
-        text = fn([{"role": "user", "content": retry_prompt}],
-                  temperature=0.7, max_tokens=4096)
-        v = validate_script(_strip_fence(text), names)
+        text = _strip_fence(fn([{"role": "user", "content": retry_prompt}],
+                               temperature=0.7, max_tokens=4096))
+        v = validate_script(text, names)
         if not v["ok"]:
             raise llm.LLMError(
                 f"写稿两次不合格：{'；'.join(v['issues'][:5]) or '行数不足'}")
+
+    # 长度补足：本地小模型常写不够长，分轮续写直到接近目标（最多 2 轮）
+    for _ in range(2):
+        enough_lines = len(v["lines"]) >= max_lines * 0.8
+        enough_chars = v["chars"] >= target_chars * 0.8
+        if enough_lines and enough_chars:
+            break
+        last = v["lines"][-1]["text"] if v["lines"] else ""
+        cont = (prompt
+                + f"\n目前已写 {len(v['lines'])} 行 / {v['chars']} 字，还不够长。"
+                f"请紧接着继续往下写，从下一行开始，只输出【新的台词】"
+                f"（格式仍是「名字：台词」），不要重复前面内容、不要解释、不要总结。"
+                f"前文最后一句是：「{last}」\n")
+        more = _strip_fence(fn([{"role": "user", "content": cont}],
+                               temperature=0.8, max_tokens=3000))
+        text = text + "\n" + more
+        v = validate_script(text, names)
 
     return {"title": str(topic.get("title") or "未命名播客"),
             "text": _strip_fence(text),

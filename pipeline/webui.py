@@ -56,15 +56,26 @@ _LOCK = threading.Lock()
 _MIN = 3  # 分步模式默认成片时长（分钟）
 
 
-def _new_task(text: str, intent: Dict[str, Any]) -> str:
+def _new_task(text: str, intent: Dict[str, Any],
+              minutes: Optional[int] = None) -> str:
     tid = uuid.uuid4().hex[:10]
     intent = dict(intent)
     intent["_text"] = text  # 原始指令（供意图翻译层与路由使用）
+    # 时长：显式传入 > 从描述提取（如"5分钟"）> 默认 3 分钟
+    if not minutes:
+        try:
+            from . import translator as _T
+            minutes = _T.extract_params(text).get("minutes")
+        except Exception:  # noqa: BLE001
+            minutes = None
+    minutes = int(minutes) if minutes else _MIN
+    minutes = max(1, min(minutes, 30))  # 限制 1~30 分钟
     with _LOCK:
         _TASKS[tid] = {"status": "running", "stage": "start",
                        "log": [f"收到指令：{text}"], "pending": None,
                        "result": None, "started": time.time(),
-                       "finished": None, "intent": intent}
+                       "finished": None, "intent": intent,
+                       "minutes": minutes}
     return tid
 
 
@@ -254,11 +265,14 @@ def _stage_write(tid: str, feedback: Optional[str] = None) -> None:
         _log(tid, f"② 按意见重写台本（意见：{feedback[:40]}…）…")
     else:
         _log(tid, f"② 围绕《{chosen.get('title')}》写台本…")
-    script = writer.write_script(chosen, minutes=_MIN,
+    with _LOCK:
+        mins = _TASKS[tid].get("minutes", _MIN)
+    _log(tid, f"   目标时长约 {mins} 分钟")
+    script = writer.write_script(chosen, minutes=mins,
                                  feedback=feedback, brief=brief,
                                  chat_fn=chat_fn)
     _log(tid, f"   《{script['title']}》{len(script['lines'])} 行 / "
-              f"{script['chars']} 字")
+              f"{script['chars']} 字（约 {script['chars'] // 260} 分钟）")
     _pause(tid, "script_review",
            {"script": script},
            "台本已生成——请审核（OK 继续配音 / 给修改意见我重写）")
@@ -454,10 +468,12 @@ def chat(payload: Dict[str, Any] = Body(default=None)):
         return JSONResponse({"ok": False, "error": "请输入内容"},
                             status_code=400)
     intent = parse_intent(text)
-    tid = _new_task(text, intent)
+    mins = (payload or {}).get("minutes")
+    tid = _new_task(text, intent, minutes=mins)
     _start(tid, intent)
     return {"ok": True, "task_id": tid, "intent": intent.get("intent"),
-            "mode": intent.get("mode", "step")}
+            "mode": intent.get("mode", "step"),
+            "minutes": _TASKS[tid].get("minutes")}
 
 
 @app.post("/api/task/{tid}/pick")

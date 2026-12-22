@@ -120,6 +120,15 @@ textarea.ta{resize:vertical;line-height:1.7}
           <div style="margin-bottom:14px"><label class="fl">主题 / 指令</label>
             <textarea class="ta" id="topic" rows="5" placeholder="输入一个方向，例如：AI 会不会取代主播？&#10;也可粘贴台本（每行「名字：台词」）直接出片"></textarea>
           </div>
+          <div style="margin-bottom:14px"><label class="fl">播客时长（决定台本长短）</label>
+            <select id="mins" class="ta" style="height:auto;padding:9px 11px">
+              <option value="1">约 1 分钟（短）</option>
+              <option value="3" selected>约 3 分钟</option>
+              <option value="5">约 5 分钟</option>
+              <option value="8">约 8 分钟</option>
+              <option value="10">约 10 分钟（长）</option>
+            </select>
+          </div>
           <div style="margin-bottom:14px"><label class="fl">快捷指令</label>
             <div class="chips" id="chips">
               <button type="button" class="chip" data-t="搜索今日热点新闻">热点选题</button>
@@ -353,7 +362,8 @@ async function go(text){
   log('▶ '+text);
   runBtn.disabled=true; runBadge.className='badge run'; runBadge.textContent='● 启动中';
   try{
-    const r=await(await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
+    const mins=Number((document.getElementById('mins')||{}).value)||3;
+    const r=await(await fetch(API+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,minutes:mins})})).json();
     if(!r.ok){ taskError('启动失败：'+(r.error||'请求失败')); return; }
     document.querySelectorAll('.picks,.review-actions,.stage .script').forEach(el=>el.remove());
     setStage(0);
