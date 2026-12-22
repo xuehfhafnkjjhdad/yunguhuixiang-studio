@@ -14,9 +14,9 @@ _DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.environ.get("PODCAST_CONFIG_PATH") or os.path.join(
     _DIR, "config.json")
 
-# 内置默认：工作目录放在用户目录下，避免混进代码仓库
-_DEFAULT_WORKSPACE = os.path.join(os.path.expanduser("~"),
-                                  "KongGuHuiXiang_Workspace")
+# 内置默认：工作目录放在项目所在的 D 盘（避免占用 C 盘系统盘），
+# 用户可在页面「⚙ 设置」中随时改成任意路径。
+_DEFAULT_WORKSPACE = os.environ.get("PODCAST_WORKSPACE_DIR") or r"D:\ai-tts\输出成品"
 
 _DEFAULT: Dict[str, Any] = {
     "workspace_dir": _DEFAULT_WORKSPACE,
