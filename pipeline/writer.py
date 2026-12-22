@@ -96,10 +96,12 @@ def write_script(topic: Dict[str, Any],
                  hosts: Optional[List[Dict[str, Any]]] = None,
                  minutes: int = 5,
                  chat_fn: Optional[ChatFn] = None,
-                 feedback: Optional[str] = None) -> Dict[str, Any]:
+                 feedback: Optional[str] = None,
+                 brief: Optional[str] = None) -> Dict[str, Any]:
     """写稿入口：选题 → {"title", "text", "lines", "chars", "issues"}。
 
     feedback：用户审核意见（如"开场太长""多举生活例子"），注入 prompt 重写。
+    brief：意图翻译层产出的硬约束块（风格/形式/语气等），让模型直接照做。
     首稿不合格时携带问题重试一次；两次都失败抛 LLMError。
     """
     hosts = hosts or DEFAULT_HOSTS
@@ -108,6 +110,8 @@ def write_script(topic: Dict[str, Any],
     max_lines = max(_MIN_LINES, minutes * _MIN_MINUTES_LINES)
     prompt = _prompt(topic, hosts, minutes)
     prompt += f"7. 全文 {max_lines}~{max_lines + 10} 行，总字数约 {minutes * 260} 字。\n"
+    if brief:
+        prompt += "\n" + brief + "\n"
     if feedback:
         prompt += f"\n用户对上一版台本的修改意见（必须落实）：{feedback}\n"
 

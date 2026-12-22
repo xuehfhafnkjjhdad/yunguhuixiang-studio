@@ -58,6 +58,8 @@ _MIN = 3  # 分步模式默认成片时长（分钟）
 
 def _new_task(text: str, intent: Dict[str, Any]) -> str:
     tid = uuid.uuid4().hex[:10]
+    intent = dict(intent)
+    intent["_text"] = text  # 原始指令（供意图翻译层与路由使用）
     with _LOCK:
         _TASKS[tid] = {"status": "running", "stage": "start",
                        "log": [f"收到指令：{text}"], "pending": None,
@@ -78,6 +80,15 @@ def _set_stage(tid: str, stage: str) -> None:
         t = _TASKS.get(tid)
         if t:
             t["stage"] = stage
+
+
+def _current_channel() -> str:
+    """当前配置的 LLM 通道（local/cloud），供复杂度路由决策。"""
+    try:
+        from . import config as pc
+        return pc.load().get("llm_channel") or "local"
+    except Exception:  # noqa: BLE001
+        return "local"
 
 
 def _pause(tid: str, stage: str, pending: Any, hint: str) -> None:
@@ -225,14 +236,27 @@ def _stage_topic(tid: str, intent: Dict[str, Any]) -> None:
 
 def _stage_write(tid: str, feedback: Optional[str] = None) -> None:
     _set_stage(tid, "write")
+    from . import llm as _llm, translator as _T
     with _LOCK:
         chosen = _TASKS[tid]["topic"]
+        intent = _TASKS[tid].get("intent") or {}
+        user_text = str(intent.get("_text") or intent.get("direction")
+                        or chosen.get("title") or "")
+    # 意图翻译层：把用户自由描述转成模型能执行的硬约束
+    brief = _T.build_brief(_T.extract_params(user_text))
+    # 复杂度自动路由：自由描述且已配云端 Key → 切云端保证理解力
+    channel = _T.decide_channel(user_text or feedback,
+                                _current_channel())
+    if channel == "cloud":
+        _log(tid, "   （含自由描述，自动切云端模型以保证理解力）")
+    chat_fn = (lambda m, **kw: _llm.chat(m, channel=channel, **kw))
     if feedback:
         _log(tid, f"② 按意见重写台本（意见：{feedback[:40]}…）…")
     else:
         _log(tid, f"② 围绕《{chosen.get('title')}》写台本…")
     script = writer.write_script(chosen, minutes=_MIN,
-                                 feedback=feedback)
+                                 feedback=feedback, brief=brief,
+                                 chat_fn=chat_fn)
     _log(tid, f"   《{script['title']}》{len(script['lines'])} 行 / "
               f"{script['chars']} 字")
     _pause(tid, "script_review",

@@ -30,6 +30,8 @@ _DEFAULT: Dict[str, Any] = {
     "search_provider": "none",   # none | bocha | bing
     "search_api_key": "",
     "search_count": 5,
+    # 复杂度自动路由：自由描述（风格/语气/要求）且已配云端 Key 时自动切云端
+    "auto_route": True,
 }
 
 
