@@ -97,6 +97,16 @@ header a:hover{background:rgba(255,255,255,.1)}
     <button type="button" class="chip" data-t="质检最新一期">质检最新一期</button>
     <button type="button" class="chip" data-t="任务状态">任务状态</button>
   </div>
+  <div id="minsbar" style="display:flex;align-items:center;gap:8px;padding:4px 18px 0;font-size:12px;color:#55637a;background:#fff;">
+    <span>播客时长</span>
+    <select id="mins" style="border:1px solid #c8d6e6;border-radius:8px;padding:5px 9px;font-size:12px;font-family:inherit;color:#1a4a7a;background:#fff;">
+      <option value="1">约 1 分钟</option>
+      <option value="3" selected>约 3 分钟</option>
+      <option value="5">约 5 分钟</option>
+      <option value="8">约 8 分钟</option>
+      <option value="10">约 10 分钟</option>
+    </select>
+  </div>
   <div id="inputbar">
     <textarea id="inp" placeholder="输入选题或粘贴台本…"></textarea>
     <button id="send">发送</button>
@@ -228,7 +238,8 @@ async function go(text){
   updateProgress(null,'running',stLed);
   const el=add('bot','思考中…','云谷回响');
   try{
-    const r=await(await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})})).json();
+    const mins=Number((document.getElementById('mins')||{}).value)||3;
+    const r=await(await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,minutes:mins})})).json();
     if(!r.ok){el.classList.add('err');el.textContent=r.error||'请求失败';stLed.textContent='失败';send.disabled=false;return;}
     if(r.mode==='auto')add('bot','⚡ 全自动模式启动','云谷回响');
     poll(r.task_id,el);
