@@ -27,55 +27,108 @@ def _strip_fence(text: str) -> str:
 
 
 def _parse_json(text: str) -> Any:
-    return json.loads(_strip_fence(text))
+    """容错 JSON 解析：剥围栏、抽取 [...] 段、修尾逗号/单引号。"""
+    s = _strip_fence(text)
+    try:
+        return json.loads(s)
+    except ValueError:
+        pass
+    # 抽取第一个 [ ... ] 数组段
+    m = re.search(r"\[.*\]", s, re.S)
+    if m:
+        seg = m.group(0)
+        seg = re.sub(r",\s*([\]}])", r"\1", seg)      # 去尾逗号
+        seg = seg.replace("'", '"')                  # 单引号→双引号
+        try:
+            return json.loads(seg)
+        except ValueError:
+            pass
+    raise ValueError("无法解析为 JSON")
+
+
+def _parse_titles(text: str, limit: int = 8) -> List[str]:
+    """从「每行一个标题」文本里解析标题（去编号/符号/引号/空白噪声）。"""
+    out = []
+    for raw in _strip_fence(text).splitlines():
+        s = raw.strip()
+        if not s:
+            continue
+        # 去掉 "1. " "1、" "- " "· " 等前缀
+        s = re.sub(r"^\s*(?:[-*·•]|\d+[.、)）])\s*", "", s)
+        # 去掉包裹引号、括号备注
+        s = s.strip(" \t\"'“”‘’「」【】")
+        s = re.sub(r"[（(].*?[)）]\s*$", "", s).strip()
+        if 4 <= len(s) <= 60:
+            out.append(s)
+        if len(out) >= limit:
+            break
+    return out
 
 
 def _fallback_candidates(direction: str) -> List[Dict[str, Any]]:
-    """LLM 失败兜底：方向本身即选题。"""
-    return [{
-        "title": str(direction).strip() or "随便聊聊",
-        "angle": "从听众最关心的日常困惑切入",
-        "hook": "你有没有想过——",
-        "why": "用户指定方向，稳妥不跑题",
-        "heat": 5,
-    }]
+    """LLM 失败兜底：围绕方向生成多个角度变体，保证用户仍有选择。"""
+    d = str(direction).strip() or "随便聊聊"
+    angles = [
+        (f"{d}：它到底是什么", "从概念与来龙去脉讲清", "你真的了解它吗？"),
+        (f"{d}的冷知识", "反转常识的趣味细节", "有些事可能和你想的不一样——"),
+        (f"{d}与我们的日常", "把话题落到听众自己的生活", "这件事其实离我们很近——"),
+        (f"{d}的争议在哪", "挑一个值得讨论的争议点", "关于它，大家吵得不可开交——"),
+    ]
+    return [{"title": t, "angle": a, "hook": h,
+             "why": "兜底候选（LLM 选题未达预期）", "heat": 5}
+            for t, a, h in angles]
+
+
+def _build_prompt(direction: str, n: int, material: Optional[str]) -> str:
+    mat_block = (f"\n当前热点资料（选题要优先从中取材、贴着真实事件聊）：\n"
+                 f"{material}\n" if material else "")
+    return (
+        f"你是一档中文播客的选题策划。围绕主题方向「{direction}」，"
+        f"给出 {n} 个具体、可直接开聊的候选选题。\n"
+        f"{mat_block}"
+        "要求：每个选题从不同角度切入，优先有争议性或反常识的角度；"
+        "贴近普通听众的日常生活。\n"
+        f"输出格式：每行一个选题标题，正好 {n} 行，不要编号、不要解释、不要空行。"
+    )
 
 
 def generate_candidates(direction: str,
                         n: int = 5,
                         chat_fn: Optional[ChatFn] = None,
                         material: Optional[str] = None) -> List[Dict[str, Any]]:
-    """围绕主题方向生成 n 个候选选题（JSON 数组）。失败返回兜底候选。
+    """围绕主题方向生成 n 个候选选题。
 
-    material：可选的原始资料（如热榜列表文本，参考 Twocast 的 FrontPage
-    输入类型——资料 → 选题两段式，prompt 参考其 gen_outline.md）。
+    本地小模型 JSON 不稳，这里用「每行一个标题」的行格式（更稳），
+    解析失败自动重试一次；仍失败则用多角度兜底候选（保证有得选）。
+    material：可选原始资料（热榜/检索文本，资料→选题两段式）。
     """
     fn = chat_fn or llm.chat
-    mat_block = f"\n当前热点资料（选题要优先从中取材、贴着真实事件聊）：\n{material}\n" \
-        if material else ""
-    prompt = (
-        f"你是一档中文播客的选题策划。围绕主题方向「{direction}」，"
-        f"给出 {n} 个具体、可直接开聊的候选选题。\n"
-        f"{mat_block}"
-        "要求：每个选题从不同角度切入，优先有争议性或反常识的角度；"
-        "贴近普通听众的日常生活。\n"
-        '只输出 JSON 数组，每项形如 {"title": "...", "angle": "...", '
-        '"hook": "...", "why": "...", "heat": 0到10的整数}，不要其他文字。'
-    )
-    try:
-        data = _parse_json(fn(
-            [{"role": "user", "content": prompt}],
-            temperature=0.9, max_tokens=2000, json_mode=True))
-        items = data if isinstance(data, list) else data.get("candidates") or []
-        out = []
-        for it in items[:n]:
-            if not isinstance(it, dict) or not str(it.get("title") or "").strip():
-                continue
-            out.append({k: it.get(k) for k in _CANDIDATE_KEYS})
-        if out:
-            return out
-    except (llm.LLMError, ValueError):
-        pass
+    prompt = _build_prompt(direction, n, material)
+    for attempt in range(2):
+        try:
+            text = fn([{"role": "user", "content": prompt}],
+                      temperature=0.7 if attempt == 0 else 0.5,
+                      max_tokens=1200)
+            titles = _parse_titles(text, limit=n)
+            if len(titles) >= 3:
+                return [{"title": t, "angle": "", "hook": "", "why": "",
+                         "heat": 6} for t in titles[:n]]
+            # 行格式不足 3 个，再试 JSON 兜底解析
+            try:
+                data = _parse_json(text)
+                items = data if isinstance(data, list) else (
+                    data.get("candidates") or [])
+                out = []
+                for it in items[:n]:
+                    if isinstance(it, dict) and str(it.get("title") or "").strip():
+                        out.append({k: it.get(k) for k in _CANDIDATE_KEYS})
+                if len(out) >= 3:
+                    return out
+            except (ValueError, AttributeError):
+                pass
+        except llm.LLMError:
+            pass
+    # 两次都失败 → 多角度兜底（不是只给 1 个）
     return _fallback_candidates(direction)
 
 
