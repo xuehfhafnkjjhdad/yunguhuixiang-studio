@@ -1506,6 +1506,8 @@ def _asset_response(name: str):
         ".png": "image/png",
         ".ico": "image/x-icon",
         ".woff2": "font/woff2",
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
     }.get(Path(fname).suffix.lower(), "application/octet-stream")
     return FileResponse(
         path, media_type=media,

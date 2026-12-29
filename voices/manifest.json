@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "description": "空谷回响音色清单：新增音色只需把参考音频放进 voices/ 并在此追加一条，然后跑 setup_voices.py 同步",
+  "default_characters": {
+    "主播": "阿澈",
+    "嘉宾": "小谷",
+    "旁白": "旁白"
+  },
+  "voices": [
+    {
+      "name": "阿澈",
+      "file": "voice_sample_15s.wav",
+      "roles": [
+        "主播",
+        "旁白"
+      ],
+      "emotions": [
+        "平静",
+        "热情"
+      ],
+      "source": "本人录制 15 秒干净人声（48kHz）",
+      "license": "本人音色，可自用",
+      "status": "ready",
+      "note": "方案 B：2026-12-29 由 SAPI 占位音替换为天华真人样本"
+    },
+    {
+      "name": "小谷",
+      "file": "voice_06.wav",
+      "roles": [
+        "嘉宾"
+      ],
+      "emotions": [
+        "平静",
+        "轻松"
+      ],
+      "source": "Windows SAPI · Microsoft Huihui（联调占位音）",
+      "license": "系统内置语音；仅用于联调验证，正式发布前须替换",
+      "status": "placeholder"
+    },
+    {
+      "name": "旁白",
+      "file": "voice_sample_15s.wav",
+      "roles": [
+        "旁白"
+      ],
+      "emotions": [
+        "平静"
+      ],
+      "source": "本人录制 15 秒干净人声（48kHz）",
+      "license": "本人音色，可自用",
+      "status": "ready",
+      "note": "方案 B：2026-12-29 由 SAPI 占位音替换为天华真人样本"
+    },
+    {
+      "name": "天华",
+      "file": "voice_sample_15s.wav",
+      "roles": [
+        "主播"
+      ],
+      "emotions": [
+        "平静",
+        "讲述"
+      ],
+      "source": "本人录制 15 秒干净人声（48kHz）",
+      "license": "本人音色，可自用",
+      "status": "ready"
+    }
+  ]
+}

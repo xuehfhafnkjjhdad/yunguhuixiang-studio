@@ -1,0 +1,53 @@
+{
+ "version": 1,
+ "items": [
+  {
+   "id": "cd4cdb3b427",
+   "name": "阿澈",
+   "aliases": [],
+   "traits": [
+    "阿澈"
+   ],
+   "ref": "e:voice_01.wav",
+   "note": "",
+   "created": 1797658291,
+   "updated": 1797658325
+  },
+  {
+   "id": "cf696f96327",
+   "name": "小谷",
+   "aliases": [],
+   "traits": [
+    "小谷"
+   ],
+   "ref": "e:voice_06.wav",
+   "note": "",
+   "created": 1797658291,
+   "updated": 1797658325
+  },
+  {
+   "id": "c5053663f53",
+   "name": "旁白",
+   "aliases": [],
+   "traits": [
+    "旁白"
+   ],
+   "ref": "e:voice_01.wav",
+   "note": "",
+   "created": 1797658291,
+   "updated": 1797658325
+  },
+  {
+   "id": "c24af9639b7",
+   "name": "主人声",
+   "aliases": [],
+   "traits": [
+    "主人声"
+   ],
+   "ref": "e:voice_sample_15s.wav",
+   "note": "",
+   "created": 1797671421,
+   "updated": 1797671452
+  }
+ ]
+}

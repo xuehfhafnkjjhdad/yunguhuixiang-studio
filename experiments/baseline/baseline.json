@@ -1,0 +1,97 @@
+{
+  "schema": "baseline/v1",
+  "label": "v1_indextts2_mp3",
+  "created_at": "2026-12-29 11:20:52",
+  "script_file": "experiments/baseline/regression_script.json",
+  "script_sha256": "efe5c4a96f2423e56c1cde48acb95cb32c1b193b346cf4fe5b2a98bdcc75cd4e",
+  "script_lines": 10,
+  "script_chars": 280,
+  "params": {
+    "export_fmt": "mp3",
+    "gap_sec": 0.5,
+    "speed": "fixed(default)",
+    "emotion": "fixed(default)"
+  },
+  "engine": {
+    "reachable": true,
+    "http_status": 200,
+    "url": "http://127.0.0.1:7860/api/v1/status",
+    "status": {
+      "ok": true,
+      "generating": false,
+      "loaded": false,
+      "phase": "unloaded",
+      "fp16": true,
+      "s2mel_fp16": true,
+      "w2v_fp16": true,
+      "qwen_fp16": true,
+      "cudnn_benchmark": false,
+      "diffusion_steps": 25,
+      "inference_cfg_rate": 0.7,
+      "gpt_batch_size": 0,
+      "vram_tier": "auto",
+      "cond_cache_enabled": true,
+      "effective_tier": "turbo",
+      "detected_vram_gb": 11.99,
+      "cond_cfg_fp": "fa904d50a3bc9ebf",
+      "cond_cache_hits": 20,
+      "cpu_percent": 47.4,
+      "mem_used_gb": 25.35,
+      "mem_total_gb": 31.79,
+      "gpu_percent": 53,
+      "vram_used_mb": 2957,
+      "vram_total_mb": 12282
+    }
+  },
+  "voices": {
+    "阿澈": {
+      "voice": "阿澈",
+      "ref": "e:voice_01.wav",
+      "file": "voice_01.wav",
+      "status": "placeholder",
+      "source": "Windows SAPI · Microsoft Huihui（联调占位音）"
+    },
+    "小谷": {
+      "voice": "小谷",
+      "ref": "e:voice_06.wav",
+      "file": "voice_06.wav",
+      "status": "placeholder",
+      "source": "Windows SAPI · Microsoft Huihui（联调占位音）"
+    }
+  },
+  "reference": {
+    "duration_sec": 70.606,
+    "lines_total": 10
+  },
+  "metrics": {
+    "overall": "ok",
+    "missing_rate_pct": 0.0,
+    "missing_level": "ok",
+    "lines_weak": 0,
+    "lines_total": 10,
+    "duration_sec": 70.61,
+    "duration_deviation_pct": 6.6,
+    "duration_ref": "estimate",
+    "longest_internal_silence_sec": 0.66,
+    "silence_ratio": 0.1127,
+    "silence_anomalies": 0,
+    "silence_level": "ok",
+    "export_level": "ok"
+  },
+  "sid": "9d7e8c70eb8d",
+  "artifact_dir": "D:\\ai-tts\\输出成品\\experiments\\baseline\\v1_indextts2_mp3\\EP001_回归基线：十句话听出声音的变化",
+  "report_path": "D:\\ai-tts\\输出成品\\experiments\\baseline\\v1_indextts2_mp3\\regression_report.json",
+  "baseline_compare": "none",
+  "notes": [],
+  "human_score": {
+    "reviewer": null,
+    "date": null,
+    "scores": {
+      "自然度": null,
+      "清晰度": null,
+      "节奏": null,
+      "整体": null
+    },
+    "notes": "人工盲听填写；机器只判客观项（漏读率/时长偏差/静音异常/导出完整性）"
+  }
+}

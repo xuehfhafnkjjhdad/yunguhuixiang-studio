@@ -613,6 +613,35 @@
   </div><!-- /page gen -->
   <!-- ============ 页面 2：预设管理 ============ -->
   <div class="page" data-page="presets" hidden>
+    <!-- 音色绑定改前 / 改后对照（0.4.1 方案 B） -->
+    <section class="vx-card" aria-label="角色音色改前改后对照">
+      <div class="vx-hd">
+        <i data-icon="headphone"></i>角色音色 · 改前 / 改后
+        <span class="vx-ver">0.4.0 → 0.4.1 方案 B</span>
+      </div>
+      <div class="vx-bd">
+        <div class="vx-grid">
+          <div class="vx-box">
+            <div class="vx-t"><span class="vx-tag">改前</span><small>SAPI 占位音 · 角色同声</small></div>
+            <div class="vx-row"><b>阿澈</b><code>voice_01.wav</code><span class="vx-st vx-ph">占位</span></div>
+            <div class="vx-row"><b>小谷</b><code>voice_06.wav</code><span class="vx-st vx-ph">占位</span></div>
+            <div class="vx-row"><b>旁白</b><code>voice_01.wav</code><span class="vx-st vx-ph">占位</span></div>
+          </div>
+          <div class="vx-box after">
+            <div class="vx-t"><span class="vx-tag">改后</span><small>阿澈 / 旁白 = 天华真人样本，小谷暂留占位</small></div>
+            <div class="vx-row"><b>阿澈</b><code>voice_sample_15s.wav</code><span class="vx-st vx-ok">ready</span></div>
+            <div class="vx-row"><b>小谷</b><code>voice_06.wav</code><span class="vx-st vx-ph">暂留占位</span></div>
+            <div class="vx-row"><b>旁白</b><code>voice_sample_15s.wav</code><span class="vx-st vx-ok">ready</span></div>
+            <div class="vx-audio">
+              <div class="vx-lbl">A / B 试听 · 小谷占位音（留）</div>
+              <audio controls preload="none" src="/assets/voice_06.wav"></audio>
+              <div class="vx-lbl">真人音色样本与三句验证成片含个人声纹，不随公开仓库分发</div>
+            </div>
+          </div>
+        </div>
+        <p class="vx-note">已同步 voices/manifest.json、longform/characters.json 与 outputs/presets；voice_01.wav 及改前快照归档在 voices/_placeholder_archive/。后续新音色固化后只需改对应角色的 file，台本不动。</p>
+      </div>
+    </section>
     <section class="card mg-card">
 
       <!-- 顶部工具带：横跨三栏，搜索与新建都在这里，右栏才能空出来当检视面板 -->
